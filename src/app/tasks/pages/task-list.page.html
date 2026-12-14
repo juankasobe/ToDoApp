@@ -21,12 +21,16 @@
   </div>
 
   <main class="task-list-content" *ngIf="presentationSnapshot as presentation">
-    <section class="task-list-progress" aria-labelledby="visible-progress-title">
+    <section
+      class="task-list-progress"
+      [class.task-list-progress--celebrating]="isCelebratingProgress"
+      aria-labelledby="visible-progress-title">
       <div class="task-list-progress-copy">
         <p id="visible-progress-title">
           {{ i18n.t('tasks.visibleProgress', { completed: presentation.progressSummary.completed, total: presentation.progressSummary.total }) }}
         </p>
         <span aria-hidden="true">{{ presentation.progressSummary.percentage }}%</span>
+        <span class="rpg-xp-pop" *ngIf="isCelebratingProgress" aria-hidden="true">+XP</span>
       </div>
       <ion-progress-bar
         role="progressbar"
@@ -71,7 +75,10 @@
           [attr.aria-expanded]="isCompletedExpanded"
           (click)="toggleCompletedSection()">
           <span>{{ getSectionLabel(section) }}</span>
-          <span class="task-section-count">{{ section.tasks.length }}</span>
+          <span class="task-section-toggle-meta">
+            <span class="task-section-count">{{ section.tasks.length }}</span>
+            <span class="task-section-chevron" aria-hidden="true"></span>
+          </span>
         </button>
 
         <ng-template #staticSectionHeader>

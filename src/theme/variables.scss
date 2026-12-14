@@ -1,31 +1,85 @@
-// DoneDay Design Tokens & Ionic Theme Overrides
+// DoneDay 16-bit Cozy Night RPG Design Tokens & Ionic Theme Overrides
 // https://ionicframework.com/docs/theming/
 
 :root {
-  --doneday-bg-canvas: #0b1020;
-  --doneday-bg-surface: rgba(33, 24, 63, 0.94);
-  --doneday-bg-surface-elevated: rgba(43, 29, 75, 0.96);
-  --doneday-bg-popover: #1b1334;
-  --doneday-border: rgba(201, 192, 217, 0.28);
-  --doneday-ink: #f8f4ff;
-  --doneday-muted: #c9c0d9;
-  --doneday-pink: #f3a6db;
-  --doneday-amber: #ffd58a;
-  --doneday-focus: #9ed9ff;
-  --doneday-toolbar-bg: linear-gradient(120deg, #090d1c 0%, #16234a 58%, #291c4c 100%);
+  // Typography
+  --doneday-font-pixel: 'Silkscreen', 'Courier New', monospace;
+  --doneday-font-body: system-ui, -apple-system, 'Segoe UI', sans-serif;
 
+  // 16-bit Cozy Night Sky & RPG Surfaces
+  --doneday-bg-canvas: #0f1329;
+  --doneday-bg-sky: linear-gradient(
+    180deg,
+    #0b0e21 0%,
+    #0b0e21 22%,
+    #131938 22%,
+    #131938 52%,
+    #1e2450 52%,
+    #1e2450 78%,
+    #2e2959 78%,
+    #2e2959 100%
+  );
+  --doneday-bg-surface: #1b2242;
+  --doneday-bg-surface-elevated: #232c54;
+  --doneday-bg-surface-hover: #2d3869;
+  --doneday-bg-popover: #161c38;
+
+  // Pixel Frames & Depth
+  --doneday-border: #6b7ab8;
+  --doneday-border-dark: #090c1c;
+  --doneday-border-strong: #ffd24c;
+  --doneday-rim-highlight: rgba(253, 247, 227, 0.16);
+  --doneday-radius: 4px;
+  --doneday-pixel-frame:
+    0 0 0 2px #090c1c,
+    inset 0 2px 0 rgba(253, 247, 227, 0.16),
+    inset 0 -2px 0 rgba(9, 12, 28, 0.55),
+    0 4px 0 #090c1c;
+  --doneday-pixel-frame-gold:
+    0 0 0 2px #090c1c,
+    inset 0 2px 0 rgba(255, 210, 76, 0.25),
+    inset 0 -2px 0 rgba(9, 12, 28, 0.55),
+    0 4px 0 #090c1c;
+  --doneday-shadow-card: var(--doneday-pixel-frame);
+  --doneday-shadow-elevated:
+    0 0 0 2px #090c1c,
+    inset 0 2px 0 rgba(253, 247, 227, 0.2),
+    inset 0 -2px 0 rgba(9, 12, 28, 0.65),
+    0 6px 0 #090c1c;
+
+  // Warm Parchment Ink & RPG Semantic Accents
+  --doneday-ink: #fdf7e3;
+  --doneday-muted: #b6c2e8;
+  --doneday-gold: #ffd24c;
+  --doneday-emerald: #5ce085;
+  --doneday-pink: #ff85b3;
+  --doneday-amber: #ffaa4c;
+  --doneday-blue: #7ce0ff;
+  --doneday-focus: #7ce0ff;
+  --doneday-danger: #9e2f54;
+  --doneday-toolbar-bg: linear-gradient(180deg, #121733 0%, #1b2246 100%);
+
+  // Stepped Pixel Motion Grammar
+  --doneday-ease-out: steps(4, end);
+  --doneday-ease-in-out: steps(4, end);
+  --doneday-duration-fast: 120ms;
+  --doneday-duration-base: 200ms;
+  --doneday-duration-slow: 320ms;
+
+  // Ionic Theme Mappings
+  --ion-font-family: var(--doneday-font-body);
   --ion-background-color: var(--doneday-bg-canvas);
   --ion-text-color: var(--doneday-ink);
   --ion-item-background: var(--doneday-bg-surface-elevated);
   --ion-card-background: var(--doneday-bg-surface);
-  --ion-toolbar-background: #121833;
+  --ion-toolbar-background: #141a38;
   --ion-toolbar-color: var(--doneday-ink);
   --ion-border-color: var(--doneday-border);
 
-  --ion-color-primary: #6f43ae;
-  --ion-color-primary-rgb: 111, 67, 174;
-  --ion-color-primary-contrast: #f8f3ff;
-  --ion-color-primary-contrast-rgb: 248, 243, 255;
-  --ion-color-primary-shade: #623b99;
-  --ion-color-primary-tint: #7d56b6;
+  --ion-color-primary: #5b4bb8;
+  --ion-color-primary-rgb: 91, 75, 184;
+  --ion-color-primary-contrast: #fdf7e3;
+  --ion-color-primary-contrast-rgb: 253, 247, 227;
+  --ion-color-primary-shade: #4c3ea0;
+  --ion-color-primary-tint: #6d5ec4;
 }

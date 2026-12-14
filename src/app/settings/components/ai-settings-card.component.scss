@@ -7,12 +7,13 @@
 }
 
 .settings-card h2 {
-  color: #f8f4ff;
+  color: var(--doneday-gold);
+  font-size: 0.92rem;
   margin: 0;
 }
 
 .settings-description {
-  color: #c9c0d9;
+  color: var(--doneday-muted);
   line-height: 1.45;
 }
 
@@ -25,29 +26,30 @@
 }
 
 .ai-key-status-label {
-  color: #c9c0d9;
+  color: var(--doneday-muted);
   font-size: 0.875rem;
 }
 
 .ai-key-status-badge {
-  background: rgba(43, 29, 75, 0.96);
-  border: 1px solid rgba(201, 192, 217, 0.35);
-  border-radius: 999px;
-  color: #f8f4ff;
-  font-size: 0.8125rem;
+  background: var(--doneday-bg-surface-elevated);
+  border: 2px solid var(--doneday-border);
+  border-radius: 2px;
+  color: var(--doneday-ink);
+  font-family: var(--doneday-font-pixel);
+  font-size: 0.7rem;
   font-weight: 700;
   max-width: 100%;
   overflow-wrap: anywhere;
-  padding: 0.2rem 0.625rem;
+  padding: 0.2rem 0.55rem;
 }
 
 .ai-key-configured {
-  border-color: #9ed9ff;
-  color: #9ed9ff;
+  border-color: var(--doneday-emerald);
+  color: var(--doneday-emerald);
 }
 
 .ai-web-warning {
-  color: #ffd58a;
+  color: var(--doneday-amber);
   font-size: 0.8125rem;
   line-height: 1.4;
   margin: 0;
@@ -57,7 +59,7 @@
 .settings-file-picker input {
   background: transparent;
   border: 0;
-  color: #f8f4ff;
+  color: var(--doneday-ink);
 }
 
 .settings-actions {
@@ -65,26 +67,26 @@
 }
 
 ion-button {
-  --background: #6f43ae;
-  --border-radius: 0.875rem;
-  --color: #f8f3ff;
+  --background: var(--ion-color-primary);
+  --border-radius: var(--doneday-radius);
+  --color: var(--doneday-ink);
   font-weight: 700;
   min-height: 2.75rem;
 }
 
 ion-button[fill='outline'] {
   --background: transparent;
-  --border-color: rgba(158, 217, 255, 0.45);
-  --color: #9ed9ff;
+  --border-color: var(--doneday-blue);
+  --color: var(--doneday-blue);
 }
 
 ion-button[color='danger'][fill='clear'] {
   --background: transparent;
-  --color: #f0b9e6;
+  --color: var(--doneday-pink);
 }
 
 :is(ion-button, input, ion-select, ion-toggle):focus-visible,
 .settings-file-picker:focus-within {
-  outline: 3px solid #ffd070;
+  outline: 3px solid var(--doneday-focus);
   outline-offset: 3px;
 }

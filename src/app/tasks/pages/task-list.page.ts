@@ -1,4 +1,4 @@
-import { Component, inject } from '@angular/core';
+import { Component, OnDestroy, inject } from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
 import { ModalController } from '@ionic/angular';
 
@@ -40,7 +40,7 @@ export interface TaskListPresentation {
   styleUrls: ['./task-list.page.scss'],
   standalone: false,
 })
-export class TaskListPage {
+export class TaskListPage implements OnDestroy {
   tasks: Task[] = [];
   categories: Category[] = [];
   pageTitle = 'All Tasks';
@@ -48,6 +48,8 @@ export class TaskListPage {
   isCompletedExpanded = false;
   isAiReady = false;
   activeAiModel: AiModelId = DEFAULT_AI_MODEL;
+  isCelebratingProgress = false;
+  private celebrationTimeoutId?: ReturnType<typeof setTimeout>;
 
   readonly selectPopoverOptions = {
     cssClass: 'doneday-select-popover',
@@ -141,10 +143,14 @@ export class TaskListPage {
 
   async toggleTask(task: Task): Promise<void> {
     this.errorMessage = '';
+    const wasIncomplete = !task.completed;
 
     try {
       await this.taskService.setCompleted(task.id, !task.completed);
       await this.loadTasks();
+      if (wasIncomplete) {
+        this.triggerProgressCelebration();
+      }
     } catch {
       this.errorMessage = this.i18n.t('tasks.error.update');
     }
@@ -303,6 +309,25 @@ export class TaskListPage {
     const percentage = total === 0 ? 0 : Math.round((completed / total) * 100);
 
     return { total, completed, percentage, value: percentage / 100 };
+  }
+
+  ngOnDestroy(): void {
+    if (this.celebrationTimeoutId !== undefined) {
+      clearTimeout(this.celebrationTimeoutId);
+      this.celebrationTimeoutId = undefined;
+    }
+  }
+
+  private triggerProgressCelebration(): void {
+    if (this.celebrationTimeoutId !== undefined) {
+      clearTimeout(this.celebrationTimeoutId);
+    }
+
+    this.isCelebratingProgress = true;
+    this.celebrationTimeoutId = setTimeout(() => {
+      this.isCelebratingProgress = false;
+      this.celebrationTimeoutId = undefined;
+    }, 900);
   }
 
   private resolveTitle(filter: TaskFilter): string {

@@ -251,6 +251,8 @@ describe('SettingsPage', () => {
 
     expect(styles).toContain('minmax(0, 1fr)');
     expect(styles).toContain('min-width: 0');
+    expect(styles).toContain('padding-bottom');
+    expect(styles).not.toMatch(/\[_nghost-[^\]]+\]\s*\{[^}]*display:\s*block/);
   });
 
   it('switches language to Spanish, persists preference, and updates UI strings cleanly', async () => {

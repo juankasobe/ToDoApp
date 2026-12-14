@@ -1,22 +1,22 @@
 :host {
-  display: block;
   max-width: 100%;
   overflow-x: clip;
 }
 
 .settings-header ion-toolbar {
-  --background: linear-gradient(120deg, #090d1c 0%, #16234a 58%, #291c4c 100%);
-  --border-color: transparent;
-  --color: #f8f4ff;
+  --background: var(--doneday-toolbar-bg);
+  --border-color: var(--doneday-border-dark);
+  --color: var(--doneday-ink);
 }
 
 .settings-header ion-menu-button {
-  --color: #f8f4ff;
+  --color: var(--doneday-ink);
 }
 
 .settings-content {
-  --background: #0b1020;
-  --color: #f8f4ff;
+  --background: var(--doneday-bg-sky);
+  --color: var(--doneday-ink);
+  --padding-bottom: max(2.5rem, env(safe-area-inset-bottom));
 }
 
 .settings-shell {
@@ -26,7 +26,10 @@
   grid-template-columns: minmax(0, 1fr);
   margin: 0 auto;
   max-width: 38rem;
+  padding-bottom: max(1.5rem, env(safe-area-inset-bottom));
+  position: relative;
   width: 100%;
+  z-index: 1;
 }
 
 .settings-shell > * {
@@ -35,13 +38,14 @@
 
 .settings-card h2,
 .settings-confirm h3 {
-  color: #f8f4ff;
+  color: var(--doneday-gold);
+  font-size: 0.92rem;
   margin: 0;
 }
 
 .settings-description,
 .settings-confirm p {
-  color: #c9c0d9;
+  color: var(--doneday-muted);
   line-height: 1.45;
   margin: 0;
   overflow-wrap: anywhere;
@@ -53,13 +57,14 @@
 }
 
 .settings-file-picker input {
-  color: #c9c0d9;
+  color: var(--doneday-muted);
 }
 
 .settings-confirm {
-  background: rgba(43, 29, 75, 0.96);
-  border: 1px solid #ffd58a;
-  border-radius: 0.875rem;
+  background: var(--doneday-bg-surface-elevated);
+  border: 2px solid var(--doneday-amber);
+  border-radius: var(--doneday-radius);
+  box-shadow: var(--doneday-pixel-frame);
   box-sizing: border-box;
   display: grid;
   gap: 0.75rem;
@@ -70,24 +75,24 @@
 }
 
 ion-button {
-  --background: #6f43ae;
-  --border-radius: 0.875rem;
-  --color: #f8f3ff;
+  --background: var(--ion-color-primary);
+  --border-radius: var(--doneday-radius);
+  --color: var(--doneday-ink);
   font-weight: 700;
   min-height: 2.75rem;
 }
 
 ion-button[color='danger'] {
-  --background: #8d3159;
+  --background: var(--doneday-danger);
 }
 
 ion-button[fill='clear'] {
   --background: transparent;
-  --color: #f0b9e6;
+  --color: var(--doneday-pink);
 }
 
 :is(ion-button, input, ion-menu-button):focus-visible,
 .settings-file-picker:focus-within {
-  outline: 3px solid #ffd070;
+  outline: 3px solid var(--doneday-focus);
   outline-offset: 3px;
 }

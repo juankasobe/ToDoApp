@@ -912,4 +912,35 @@ describe('TaskListPage', () => {
       i18n.setLanguage('en');
     }
   });
+
+  it('triggers the RPG +XP progress celebration only when completing an open task', async () => {
+    createPage({ snapshot: { data: { filterKind: 'all' }, paramMap: new Map() } as never });
+    const openTask = {
+      id: 'quest-1',
+      title: 'Slay backlog',
+      completed: false,
+      categoryId: null,
+      createdAt: '2026-07-15T10:00:00.000Z',
+      priority: 'medium' as const,
+      dueDate: null,
+    };
+    const completedTask = { ...openTask, completed: true };
+    service.setCompleted.and.resolveTo(completedTask);
+    service.list.and.resolveTo([completedTask]);
+
+    const fixture = TestBed.createComponent(TaskListPage);
+    const component = fixture.componentInstance;
+
+    await component.toggleTask(openTask);
+    fixture.detectChanges();
+
+    expect(component.isCelebratingProgress).toBeTrue();
+    expect(fixture.nativeElement.querySelector('.rpg-xp-pop')?.textContent).toContain('+XP');
+
+    component.ngOnDestroy();
+    component.isCelebratingProgress = false;
+
+    await component.toggleTask(completedTask);
+    expect(component.isCelebratingProgress).toBeFalse();
+  });
 });
