@@ -7,6 +7,7 @@ import {
   DEFAULT_AI_MODEL,
   isAiModelId,
 } from '../ai/ai-provider.port';
+import { AppLanguage, isAppLanguage } from '../i18n/translations';
 import { SQLiteService } from '../storage/sqlite.service';
 
 export const APP_SETTING_KEY = {
@@ -15,6 +16,7 @@ export const APP_SETTING_KEY = {
   AI_CONSENT_ENABLED: 'ai_consent_enabled',
   AI_CONSENT_GRANTED_AT: 'ai_consent_granted_at',
   AI_MODEL: 'ai_model',
+  APP_LANGUAGE: 'app_language',
 } as const;
 
 export const DEFAULT_DAILY_SUMMARY_SETTINGS: DailySummarySettings = {
@@ -138,6 +140,27 @@ export class AppSettingsService {
     ]);
 
     return normalized;
+  }
+
+  async getAppLanguage(): Promise<AppLanguage | null> {
+    const map = await this.readSettingMap([APP_SETTING_KEY.APP_LANGUAGE]);
+    const raw = map.get(APP_SETTING_KEY.APP_LANGUAGE);
+    return isAppLanguage(raw) ? raw : null;
+  }
+
+  async saveAppLanguage(language: AppLanguage): Promise<AppLanguage> {
+    if (!isAppLanguage(language)) {
+      throw new Error('invalid-app-language');
+    }
+
+    await this.sqliteService.runAtomicBatch([
+      {
+        statement: 'INSERT OR REPLACE INTO app_settings (key, value) VALUES (?, ?)',
+        values: [APP_SETTING_KEY.APP_LANGUAGE, language],
+      },
+    ]);
+
+    return language;
   }
 
   private async readSettingMap(keys: readonly string[]): Promise<Map<string, string>> {

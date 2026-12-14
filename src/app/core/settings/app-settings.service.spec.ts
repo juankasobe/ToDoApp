@@ -135,4 +135,27 @@ describe('AppSettingsService', () => {
       model: 'gemini-3.5-flash-lite',
     });
   });
+
+  it('reads, validates, and saves app language preference', async () => {
+    expect(await service.getAppLanguage()).toBeNull();
+
+    querySpy.and.resolveTo({
+      values: [{ key: APP_SETTING_KEY.APP_LANGUAGE, value: 'es' }],
+    });
+    expect(await service.getAppLanguage()).toBe('es');
+
+    querySpy.and.resolveTo({
+      values: [{ key: APP_SETTING_KEY.APP_LANGUAGE, value: 'fr' }],
+    });
+    expect(await service.getAppLanguage()).toBeNull();
+
+    await expectAsync(service.saveAppLanguage('fr' as never)).toBeRejectedWithError('invalid-app-language');
+    expect(await service.saveAppLanguage('es')).toBe('es');
+    expect(sqliteService.runAtomicBatch).toHaveBeenCalledWith([
+      {
+        statement: 'INSERT OR REPLACE INTO app_settings (key, value) VALUES (?, ?)',
+        values: [APP_SETTING_KEY.APP_LANGUAGE, 'es'],
+      },
+    ]);
+  });
 });
