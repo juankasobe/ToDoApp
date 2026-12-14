@@ -1,27 +1,58 @@
 <ion-header class="settings-header">
   <ion-toolbar>
     <ion-buttons slot="start">
-      <ion-menu-button aria-label="Open menu"></ion-menu-button>
+      <ion-menu-button [attr.aria-label]="i18n.t('common.openMenu')"></ion-menu-button>
     </ion-buttons>
-    <ion-title>Settings</ion-title>
+    <ion-title>{{ i18n.t('settings.title') }}</ion-title>
   </ion-toolbar>
 </ion-header>
 
 <ion-content class="ion-padding settings-content">
   <main class="settings-shell">
-    <section class="settings-card" aria-labelledby="backup-section-title">
-      <h2 id="backup-section-title">Backup &amp; Restore</h2>
+    <section class="settings-card" aria-labelledby="language-section-title">
+      <h2 id="language-section-title">{{ i18n.t('settings.language.title') }}</h2>
       <p class="settings-description">
-        Export your local categories and tasks as a JSON file, or restore from a previous DoneDay backup.
+        {{ i18n.t('settings.language.description') }}
+      </p>
+
+      <ion-item class="settings-row">
+        <ion-label position="stacked">{{ i18n.t('settings.language.label') }}</ion-label>
+        <ion-select
+          id="app-language-select"
+          interface="popover"
+          [interfaceOptions]="selectPopoverOptions"
+          [(ngModel)]="selectedLanguage"
+          (ionChange)="onLanguageChanged(selectedLanguage)"
+          [attr.aria-label]="i18n.t('settings.language.label')">
+          <ion-select-option *ngFor="let option of languageOptions" [value]="option.code">
+            {{ i18n.t(option.labelKey) }}
+          </ion-select-option>
+        </ion-select>
+      </ion-item>
+
+      <section class="settings-feedback">
+        <ion-note color="danger" role="alert" aria-live="assertive" *ngIf="languageErrorMessage">
+          {{ languageErrorMessage }}
+        </ion-note>
+        <p class="settings-status" role="status" aria-live="polite" *ngIf="languageStatusMessage">
+          {{ languageStatusMessage }}
+        </p>
+      </section>
+    </section>
+
+    <section class="settings-card" aria-labelledby="backup-section-title">
+      <h2 id="backup-section-title">{{ i18n.t('settings.backup.title') }}</h2>
+      <p class="settings-description">
+        {{ i18n.t('settings.backup.description') }}
       </p>
 
       <div class="settings-actions">
         <ion-button expand="block" [disabled]="isExporting || isRestoring" (click)="exportBackup()">
-          Export Backup (JSON)
+          {{ i18n.t('settings.backup.exportButton') }}
         </ion-button>
 
         <label class="settings-file-picker">
-          <span>Import Backup (JSON)</span>
+          <span>{{ i18n.t('settings.backup.importButton') }}</span>
           <input
             id="backup-file-input"
             type="file"
@@ -41,41 +72,39 @@
       </section>
 
       <section class="settings-confirm" *ngIf="pendingRestoreSummary as summary" aria-labelledby="restore-confirm-title">
-        <h3 id="restore-confirm-title">Confirm Backup Restore</h3>
+        <h3 id="restore-confirm-title">{{ i18n.t('settings.backup.confirmTitle') }}</h3>
         <p>
-          This will replace all existing local tasks and categories with
-          {{ summary.categoriesCount }} categories and {{ summary.tasksCount }} tasks
-          from backup exported at {{ summary.exportedAt }}. This action cannot be undone.
+          {{ i18n.t('settings.backup.confirmBody', { categories: summary.categoriesCount, tasks: summary.tasksCount, exportedAt: summary.exportedAt }) }}
         </p>
         <div class="settings-confirm-actions">
           <ion-button color="danger" expand="block" [disabled]="isRestoring" (click)="confirmRestore()">
-            Confirm Replace
+            {{ i18n.t('settings.backup.confirmButton') }}
           </ion-button>
           <ion-button fill="clear" expand="block" [disabled]="isRestoring" (click)="cancelRestore()">
-            Cancel
+            {{ i18n.t('common.cancel') }}
           </ion-button>
         </div>
       </section>
     </section>
 
     <section class="settings-card" aria-labelledby="notifications-section-title">
-      <h2 id="notifications-section-title">Daily Summary Notifications</h2>
+      <h2 id="notifications-section-title">{{ i18n.t('settings.notifications.title') }}</h2>
       <p class="settings-description">
-        Receive a local daily summary reminder for tasks due today and overdue tasks.
+        {{ i18n.t('settings.notifications.description') }}
       </p>
 
       <ion-item class="settings-row">
-        <ion-label>Enable daily summary</ion-label>
+        <ion-label>{{ i18n.t('settings.notifications.enable') }}</ion-label>
         <ion-toggle
           id="daily-summary-toggle"
           slot="end"
           [(ngModel)]="dailySummaryEnabled"
-          aria-label="Enable daily summary notifications">
+          [attr.aria-label]="i18n.t('settings.notifications.enable')">
         </ion-toggle>
       </ion-item>
 
       <label class="settings-file-picker" for="daily-summary-time">
-        <span>Summary time</span>
+        <span>{{ i18n.t('settings.notifications.time') }}</span>
         <input
           id="daily-summary-time"
           type="time"
@@ -83,7 +112,7 @@
       </label>
 
       <ion-button expand="block" [disabled]="isSavingNotifications" (click)="saveNotificationSettings()">
-        Save Notification Settings
+        {{ i18n.t('settings.notifications.saveButton') }}
       </ion-button>
 
       <section class="settings-feedback">
@@ -95,5 +124,7 @@
         </p>
       </section>
     </section>
+
+    <app-ai-settings-card #aiSettingsCard></app-ai-settings-card>
   </main>
 </ion-content>

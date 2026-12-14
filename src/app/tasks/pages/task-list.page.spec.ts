@@ -1,9 +1,13 @@
 import { CUSTOM_ELEMENTS_SCHEMA } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { ActivatedRoute } from '@angular/router';
-import { IonicModule } from '@ionic/angular';
+import { IonicModule, ModalController } from '@ionic/angular';
 
 import { CategoryService } from '../../categories/services/category.service';
+import { AiAssistantService } from '../../core/ai/ai-assistant.service';
+import { I18nService } from '../../core/i18n/i18n.service';
+import { AiOverdueReviewModalComponent } from '../components/ai-overdue-review-modal.component';
+import { AiQuickCaptureModalComponent } from '../components/ai-quick-capture-modal.component';
 import { Task } from '../models/task.model';
 import { TaskService } from '../services/task.service';
 import { TaskListPage } from './task-list.page';
@@ -11,10 +15,21 @@ import { TaskListPage } from './task-list.page';
 describe('TaskListPage', () => {
   let service: jasmine.SpyObj<TaskService>;
   let categoryService: jasmine.SpyObj<CategoryService>;
+  let aiAssistantService: jasmine.SpyObj<AiAssistantService>;
+  let modalController: jasmine.SpyObj<ModalController>;
 
   function createPage(route: Partial<ActivatedRoute>): TaskListPage {
     service = jasmine.createSpyObj<TaskService>('TaskService', ['list', 'setCompleted', 'delete']);
     categoryService = jasmine.createSpyObj<CategoryService>('CategoryService', ['list']);
+    aiAssistantService = jasmine.createSpyObj<AiAssistantService>('AiAssistantService', ['getAvailability']);
+    modalController = jasmine.createSpyObj<ModalController>('ModalController', ['create']);
+    aiAssistantService.getAvailability.and.resolveTo({
+      ready: false,
+      consentEnabled: false,
+      hasKey: false,
+      isHardwareBacked: true,
+      model: 'gemini-3.8-flash',
+    });
     service.list.and.resolveTo([
       {
         id: 'task-1',
@@ -39,6 +54,8 @@ describe('TaskListPage', () => {
         { provide: TaskService, useValue: service },
         { provide: CategoryService, useValue: categoryService },
         { provide: ActivatedRoute, useValue: route },
+        { provide: AiAssistantService, useValue: aiAssistantService },
+        { provide: ModalController, useValue: modalController },
       ],
       schemas: [CUSTOM_ELEMENTS_SCHEMA],
     });
@@ -788,5 +805,111 @@ describe('TaskListPage', () => {
     expect(page.trackByTaskId(0, snapshot.sections[0].tasks[0])).toBe('overdue-1');
     expect(page.getReminderLabel({ reminderAt: '2026-12-15T09:30' } as Task)).toBe('Reminder: 2026-12-15 09:30');
     expect(page.getReminderLabel({ reminderAt: null } as Task)).toBeNull();
+  });
+
+  it('hides AI buttons when AI is unconfigured and opens Quick Capture / Overdue Review modals when ready', async () => {
+    createPage({ snapshot: { data: { filterKind: 'all' }, paramMap: new Map() } as never });
+    service.list.and.resolveTo([
+      {
+        id: 'overdue-1',
+        title: 'Overdue report',
+        completed: false,
+        categoryId: null,
+        createdAt: '2026-07-09T20:00:00.000Z',
+        priority: 'high',
+        dueDate: '2026-07-10',
+      },
+    ]);
+
+    const fixture = TestBed.createComponent(TaskListPage);
+    const component = fixture.componentInstance;
+    spyOn(component, 'localToday').and.returnValue('2026-07-15');
+
+    await component.ionViewWillEnter();
+    fixture.detectChanges();
+
+    expect(component.isAiReady).toBeFalse();
+    expect(fixture.nativeElement.querySelector('.ai-toolbar-button')).toBeNull();
+    expect(fixture.nativeElement.querySelector('.ai-section-button')).toBeNull();
+
+    aiAssistantService.getAvailability.and.resolveTo({
+      ready: true,
+      consentEnabled: true,
+      hasKey: true,
+      isHardwareBacked: true,
+      model: 'gemini-3.8-flash',
+    });
+
+    await component.ionViewWillEnter();
+    fixture.detectChanges();
+
+    expect(component.isAiReady).toBeTrue();
+    expect(fixture.nativeElement.querySelector('.ai-toolbar-button')).not.toBeNull();
+    expect(fixture.nativeElement.querySelector('.ai-section-button')).not.toBeNull();
+
+    const quickModalSpy = jasmine.createSpyObj('HTMLIonModalElement', ['present', 'onDidDismiss']);
+    quickModalSpy.present.and.resolveTo();
+    quickModalSpy.onDidDismiss.and.resolveTo({ data: { created: true } });
+    modalController.create.and.resolveTo(quickModalSpy);
+
+    const listCallsBefore = service.list.calls.count();
+    await component.openQuickCaptureModal();
+
+    expect(modalController.create).toHaveBeenCalledWith({
+      component: AiQuickCaptureModalComponent,
+      componentProps: { categories: component.categories, activeModel: 'gemini-3.8-flash' },
+    });
+    expect(service.list.calls.count()).toBe(listCallsBefore + 1);
+
+    const overdueModalSpy = jasmine.createSpyObj('HTMLIonModalElement', ['present', 'onDidDismiss']);
+    overdueModalSpy.present.and.resolveTo();
+    overdueModalSpy.onDidDismiss.and.resolveTo({ data: { updatedCount: 1 } });
+    modalController.create.and.resolveTo(overdueModalSpy);
+
+    await component.openOverdueReviewModal();
+
+    expect(modalController.create).toHaveBeenCalledWith({
+      component: AiOverdueReviewModalComponent,
+      componentProps: {
+        tasks: component.tasks,
+        categories: component.categories,
+        localToday: '2026-07-15',
+        activeModel: 'gemini-3.8-flash',
+      },
+    });
+    expect(service.list.calls.count()).toBe(listCallsBefore + 2);
+  });
+
+  it('renders Spanish section, priority, and status labels when language is es', async () => {
+    createPage({ snapshot: { data: { filterKind: 'all' }, paramMap: new Map() } as never });
+    const i18n = TestBed.inject(I18nService);
+    service.list.and.resolveTo([
+      {
+        id: 'today-1',
+        title: 'Comprar pan',
+        completed: false,
+        categoryId: null,
+        createdAt: '2026-07-15T10:00:00.000Z',
+        priority: 'high',
+        dueDate: '2026-07-15',
+      },
+    ]);
+
+    try {
+      i18n.setLanguage('es');
+      const fixture = TestBed.createComponent(TaskListPage);
+      const component = fixture.componentInstance;
+      spyOn(component, 'localToday').and.returnValue('2026-07-15');
+
+      await component.ionViewWillEnter();
+      fixture.detectChanges();
+
+      expect(component.pageTitle).toBe('Todas las tareas');
+      expect(fixture.nativeElement.textContent).toContain('Prioridad: alta');
+      expect(fixture.nativeElement.textContent).toContain('Estado: Pendiente');
+      expect(fixture.nativeElement.textContent).toContain('Hoy');
+    } finally {
+      i18n.setLanguage('en');
+    }
   });
 });

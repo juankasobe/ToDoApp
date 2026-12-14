@@ -1,0 +1,104 @@
+<ion-header class="ai-modal-header">
+  <ion-toolbar>
+    <ion-title>{{ i18n.t('aiQuickCapture.title') }}</ion-title>
+    <ion-buttons slot="end">
+      <ion-button (click)="dismiss()">{{ i18n.t('common.close') }}</ion-button>
+    </ion-buttons>
+  </ion-toolbar>
+</ion-header>
+
+<ion-content class="ion-padding ai-modal-content">
+  <main class="ai-modal-shell">
+    <section class="ai-modal-card">
+      <div class="ai-model-badge" role="status" aria-live="polite">
+        <span class="ai-model-badge-text">{{ i18n.t('ai.activeModel', { model: activeModelLabel }) }}</span>
+        <code class="ai-model-badge-id">{{ displayedModel }}</code>
+      </div>
+
+      <p class="ai-modal-hint">
+        {{ i18n.t('aiQuickCapture.hint') }}
+      </p>
+
+      <ion-item class="ai-modal-field">
+        <ion-label position="stacked">{{ i18n.t('aiQuickCapture.descriptionLabel') }}</ion-label>
+        <ion-textarea
+          id="ai-quick-capture-input"
+          autoGrow="true"
+          rows="3"
+          [placeholder]="i18n.t('aiQuickCapture.descriptionPlaceholder')"
+          [attr.placeholder]="i18n.t('aiQuickCapture.descriptionPlaceholder')"
+          [(ngModel)]="promptText">
+        </ion-textarea>
+      </ion-item>
+
+      <ion-button expand="block" [disabled]="isGenerating || isSaving" (click)="generateDraft()">
+        {{ i18n.t(isGenerating ? 'aiQuickCapture.generating' : (draft ? 'aiQuickCapture.regenerate' : 'aiQuickCapture.generate')) }}
+      </ion-button>
+    </section>
+
+    <ion-note color="danger" role="alert" aria-live="assertive" *ngIf="errorMessage">
+      {{ errorMessage }}
+    </ion-note>
+
+    <section class="ai-modal-card" *ngIf="draft" aria-label="Task preview">
+      <h2>{{ i18n.t('aiQuickCapture.reviewHeading') }}</h2>
+
+      <ion-item class="ai-modal-field">
+        <ion-label position="stacked">{{ i18n.t('taskForm.titleLabel') }}</ion-label>
+        <ion-input id="ai-draft-title" [(ngModel)]="draft.title"></ion-input>
+      </ion-item>
+
+      <ion-item class="ai-modal-field">
+        <ion-label position="stacked">{{ i18n.t('taskForm.categoryLabel') }}</ion-label>
+        <ion-select
+          id="ai-draft-category"
+          interface="popover"
+          [interfaceOptions]="selectPopoverOptions"
+          [(ngModel)]="draft.categoryId">
+          <ion-select-option [value]="null">{{ i18n.t('menu.uncategorized') }}</ion-select-option>
+          <ion-select-option *ngFor="let category of categories" [value]="category.id">
+            {{ category.name }}
+          </ion-select-option>
+        </ion-select>
+      </ion-item>
+
+      <ion-item class="ai-modal-field">
+        <ion-label position="stacked">{{ i18n.t('taskForm.priorityLabel') }}</ion-label>
+        <ion-select
+          id="ai-draft-priority"
+          interface="popover"
+          [interfaceOptions]="selectPopoverOptions"
+          [(ngModel)]="draft.priority">
+          <ion-select-option *ngFor="let p of taskPriorities" [value]="p">
+            {{ getPriorityLabel(p) }}
+          </ion-select-option>
+        </ion-select>
+      </ion-item>
+
+      <div class="ai-date-row">
+        <ion-item class="ai-modal-field">
+          <ion-label position="stacked">{{ i18n.t('taskForm.dueDateLabel') }}</ion-label>
+          <ion-input id="ai-draft-due-date" type="date" [(ngModel)]="draft.dueDate"></ion-input>
+        </ion-item>
+        <ion-button fill="clear" size="small" (click)="clearDueDate()">{{ i18n.t('common.clear') }}</ion-button>
+      </div>
+
+      <div class="ai-date-row">
+        <ion-item class="ai-modal-field">
+          <ion-label position="stacked">{{ i18n.t('taskForm.reminderLabel') }}</ion-label>
+          <ion-input id="ai-draft-reminder" type="datetime-local" [(ngModel)]="draft.reminderAt"></ion-input>
+        </ion-item>
+        <ion-button fill="clear" size="small" (click)="clearReminderAt()">{{ i18n.t('common.clear') }}</ion-button>
+      </div>
+
+      <div class="ai-modal-actions">
+        <ion-button expand="block" [disabled]="isSaving || isGenerating" (click)="createTask()">
+          {{ i18n.t(isSaving ? 'common.saving' : 'aiQuickCapture.createButton') }}
+        </ion-button>
+        <ion-button fill="clear" expand="block" [disabled]="isSaving" (click)="dismiss()">
+          {{ i18n.t('common.cancel') }}
+        </ion-button>
+      </div>
+    </section>
+  </main>
+</ion-content>

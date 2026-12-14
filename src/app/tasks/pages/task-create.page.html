@@ -17,21 +17,26 @@
   <form class="task-form" aria-label="Task details">
     <fieldset aria-label="Title">
       <ion-item>
-        <ion-label position="stacked">Title</ion-label>
-        <ion-input name="title" [(ngModel)]="title" placeholder="Task title"></ion-input>
+        <ion-label position="stacked">{{ i18n.t('taskForm.titleLabel') }}</ion-label>
+        <ion-input
+          name="title"
+          [(ngModel)]="title"
+          [placeholder]="i18n.t('taskForm.titlePlaceholder')"
+          [attr.placeholder]="i18n.t('taskForm.titlePlaceholder')"></ion-input>
       </ion-item>
     </fieldset>
 
     <fieldset aria-label="Category and priority">
       <ion-item>
-        <ion-label position="stacked">Category</ion-label>
+        <ion-label position="stacked">{{ i18n.t('taskForm.categoryLabel') }}</ion-label>
         <ion-select
           name="categoryId"
           interface="popover"
           [interfaceOptions]="selectPopoverOptions"
           [(ngModel)]="categoryId"
-          placeholder="Uncategorized">
-          <ion-select-option [value]="null">Uncategorized</ion-select-option>
+          [placeholder]="i18n.t('menu.uncategorized')"
+          [attr.placeholder]="i18n.t('menu.uncategorized')">
+          <ion-select-option [value]="null">{{ i18n.t('menu.uncategorized') }}</ion-select-option>
           <ion-select-option *ngFor="let category of categories" [value]="category.id">
             {{ category.name }}
           </ion-select-option>
@@ -39,7 +44,7 @@
       </ion-item>
 
       <ion-item>
-        <ion-label position="stacked">Priority</ion-label>
+        <ion-label position="stacked">{{ i18n.t('taskForm.priorityLabel') }}</ion-label>
         <ion-select
           id="priority-select"
           name="priority"
@@ -48,7 +53,7 @@
           [(ngModel)]="priority"
           aria-label="Priority">
           <ion-select-option *ngFor="let priorityOption of taskPriorities" [value]="priorityOption">
-            {{ priorityOption }}
+            {{ getPriorityOptionLabel(priorityOption) }}
           </ion-select-option>
         </ion-select>
       </ion-item>
@@ -56,21 +61,21 @@
 
     <fieldset aria-label="Due date">
       <ion-item>
-        <ion-label position="stacked">Due date</ion-label>
+        <ion-label position="stacked">{{ i18n.t('taskForm.dueDateLabel') }}</ion-label>
         <ion-input id="due-date-input" name="dueDate" type="date" [(ngModel)]="dueDate"></ion-input>
       </ion-item>
-      <ion-button fill="clear" aria-label="Clear due date" (click)="clearDueDate()">
-        Clear due date
+      <ion-button fill="clear" (click)="clearDueDate()">
+        {{ i18n.t('taskForm.clearDueDate') }}
       </ion-button>
     </fieldset>
 
     <fieldset aria-label="Reminder">
       <ion-item>
-        <ion-label position="stacked">Reminder</ion-label>
+        <ion-label position="stacked">{{ i18n.t('taskForm.reminderLabel') }}</ion-label>
         <ion-input id="reminder-at-input" name="reminderAt" type="datetime-local" [(ngModel)]="reminderAt"></ion-input>
       </ion-item>
-      <ion-button fill="clear" aria-label="Clear reminder" (click)="clearReminderAt()">
-        Clear reminder
+      <ion-button fill="clear" (click)="clearReminderAt()">
+        {{ i18n.t('taskForm.clearReminder') }}
       </ion-button>
     </fieldset>
 
@@ -79,7 +84,7 @@
         {{ errorMessage }}
       </ion-note>
       <ion-button *ngIf="canRetryCategoryLoad" fill="clear" aria-label="Retry category loading" (click)="retryCategoryLoad()">
-        Retry
+        {{ i18n.t('common.retry') }}
       </ion-button>
     </section>
 

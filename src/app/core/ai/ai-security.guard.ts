@@ -28,6 +28,16 @@ function utf8ByteLength(value: string): number {
   return new TextEncoder().encode(value).length;
 }
 
+/**
+ * Strips obvious credential patterns before surfacing any diagnostic text.
+ */
+export function sanitizeAiErrorMessage(raw: string): string {
+  return raw
+    .replace(/\bBearer\s+[A-Za-z0-9._~+/=-]+/gi, 'Bearer [REDACTED]')
+    .replace(/\bsk-[A-Za-z0-9_-]{12,}\b/g, '[REDACTED]')
+    .replace(/\bAIza[0-9A-Za-z_-]{20,}\b/g, '[REDACTED]');
+}
+
 export function assertAiConsent(consent: AiConsentState): void {
   if (!consent.enabled || !consent.grantedAt || !consent.grantedAt.trim()) {
     throw new Error(AI_SECURITY_ERROR_CODE.CONSENT_REQUIRED);
@@ -61,6 +71,7 @@ export function buildGuardedAiRequest(params: {
   categoryNames: ReadonlyMap<string, string>;
   consent: AiConsentState;
   guardrails?: AiRequestGuardrails;
+  extraContextText?: readonly string[];
 }): AiAssistRequest {
   assertAiConsent(params.consent);
 
@@ -75,9 +86,13 @@ export function buildGuardedAiRequest(params: {
     params.categoryNames,
     guardrails.maxTaskItems,
   );
+  const extraContext = (params.extraContextText ?? [])
+    .map((entry) => entry.trim())
+    .filter((entry) => entry.length > 0);
 
   if (
     containsObviousSecret(instruction)
+    || extraContext.some((entry) => containsObviousSecret(entry))
     || contextTasks.some((item) => containsObviousSecret(item.title) || (item.categoryName ? containsObviousSecret(item.categoryName) : false))
   ) {
     throw new Error(AI_SECURITY_ERROR_CODE.SECRET_LEAK_DETECTED);
@@ -98,6 +113,7 @@ export function buildGuardedAiRequest(params: {
     scope: request.scope,
     instruction: request.instruction,
     contextTasks: request.contextTasks,
+    extraContext: extraContext.length ? extraContext : undefined,
   }));
 
   if (payloadBytes > guardrails.maxPayloadBytes) {

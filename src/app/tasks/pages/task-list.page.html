@@ -1,11 +1,14 @@
 <ion-header class="task-list-header">
   <ion-toolbar>
     <ion-buttons slot="start">
-      <ion-menu-button aria-label="Open menu"></ion-menu-button>
+      <ion-menu-button [attr.aria-label]="i18n.t('common.openMenu')"></ion-menu-button>
     </ion-buttons>
     <ion-title>{{ pageTitle }}</ion-title>
     <ion-buttons slot="end">
-      <ion-button routerLink="/tasks/new">New</ion-button>
+      <ion-button *ngIf="isAiReady" class="ai-toolbar-button" (click)="openQuickCaptureModal()">
+        {{ i18n.t('tasks.aiAddButton') }}
+      </ion-button>
+      <ion-button routerLink="/tasks/new">{{ i18n.t('tasks.newButton') }}</ion-button>
     </ion-buttons>
   </ion-toolbar>
 </ion-header>
@@ -20,12 +23,14 @@
   <main class="task-list-content" *ngIf="presentationSnapshot as presentation">
     <section class="task-list-progress" aria-labelledby="visible-progress-title">
       <div class="task-list-progress-copy">
-        <p id="visible-progress-title">Visible progress: {{ presentation.progressSummary.completed }} of {{ presentation.progressSummary.total }} completed</p>
+        <p id="visible-progress-title">
+          {{ i18n.t('tasks.visibleProgress', { completed: presentation.progressSummary.completed, total: presentation.progressSummary.total }) }}
+        </p>
         <span aria-hidden="true">{{ presentation.progressSummary.percentage }}%</span>
       </div>
       <ion-progress-bar
         role="progressbar"
-        aria-label="Visible task progress"
+        [attr.aria-label]="i18n.t('tasks.visibleProgressAria')"
         aria-valuemin="0"
         aria-valuemax="100"
         [attr.aria-valuenow]="presentation.progressSummary.percentage"
@@ -37,7 +42,7 @@
     <ion-card class="task-list-error" color="warning" *ngIf="errorMessage">
       <ion-card-content>
         <p>{{ errorMessage }}</p>
-        <ion-button fill="clear" (click)="loadTasks()">Retry</ion-button>
+        <ion-button fill="clear" (click)="loadTasks()">{{ i18n.t('common.retry') }}</ion-button>
       </ion-card-content>
     </ion-card>
 
@@ -47,7 +52,7 @@
         interface="popover"
         [interfaceOptions]="selectPopoverOptions"
         [(ngModel)]="dueDateFilter"
-        aria-label="Due date">
+        [attr.aria-label]="i18n.t('tasks.dueDateLabel')">
         <ion-select-option *ngFor="let option of dueDateFilterOptions" [value]="option.value">
           {{ option.label }}
         </ion-select-option>
@@ -58,21 +63,30 @@
       <section
         class="task-section"
         *ngFor="let section of presentation.sections; trackBy: trackBySectionKey"
-        [attr.aria-label]="section.label">
+        [attr.aria-label]="getSectionLabel(section)">
         <button
           *ngIf="section.collapsible; else staticSectionHeader"
           type="button"
           class="task-section-toggle"
           [attr.aria-expanded]="isCompletedExpanded"
           (click)="toggleCompletedSection()">
-          <span>{{ section.label }}</span>
+          <span>{{ getSectionLabel(section) }}</span>
           <span class="task-section-count">{{ section.tasks.length }}</span>
         </button>
 
         <ng-template #staticSectionHeader>
           <div class="task-section-header">
-            <h3 class="task-section-title">{{ section.label }}</h3>
-            <span class="task-section-count">{{ section.tasks.length }}</span>
+            <h3 class="task-section-title">{{ getSectionLabel(section) }}</h3>
+            <div class="ai-section-meta">
+              <button
+                *ngIf="isAiReady && section.key === 'overdue'"
+                type="button"
+                class="ai-section-button"
+                (click)="openOverdueReviewModal()">
+                {{ i18n.t('tasks.reviewWithAi') }}
+              </button>
+              <span class="task-section-count">{{ section.tasks.length }}</span>
+            </div>
           </div>
         </ng-template>
 
@@ -83,25 +97,35 @@
               <ion-label>
                 <div class="task-title-row">
                   <h2 [class.completed]="task.completed">{{ task.title }}</h2>
-                  <span class="task-overdue-chip" role="status" *ngIf="isTaskOverdue(task)">Overdue</span>
+                  <span class="task-overdue-chip" role="status" *ngIf="isTaskOverdue(task)">
+                    {{ i18n.t('tasks.overdueChip') }}
+                  </span>
                 </div>
                 <div class="task-metadata-grid">
                   <div class="task-metadata-column">
                     <p class="task-metadata">{{ getPriorityLabel(task) }}</p>
-                    <p class="task-metadata" *ngIf="task.categoryId">Category: {{ getCategoryName(task.categoryId) }}</p>
-                    <p class="task-metadata" *ngIf="!task.categoryId">Uncategorized</p>
+                    <p class="task-metadata" *ngIf="task.categoryId">
+                      {{ i18n.t('tasks.categoryLine', { name: getCategoryName(task.categoryId) }) }}
+                    </p>
+                    <p class="task-metadata" *ngIf="!task.categoryId">{{ i18n.t('menu.uncategorized') }}</p>
                   </div>
                   <div class="task-metadata-column">
                     <p class="task-metadata" *ngIf="getDueDateLabel(task) as dueDateLabel">{{ dueDateLabel }}</p>
                     <p class="task-metadata" *ngIf="getReminderLabel(task) as reminderLabel">{{ reminderLabel }}</p>
-                    <p class="task-metadata">Status: {{ task.completed ? 'Completed' : 'Open' }}</p>
+                    <p class="task-metadata">
+                      {{ i18n.t('tasks.statusLine', { status: i18n.t(task.completed ? 'tasks.status.completed' : 'tasks.status.open') }) }}
+                    </p>
                   </div>
                 </div>
               </ion-label>
             </ion-item>
             <ion-item-options class="task-card-actions" side="end" [attr.aria-label]="'Task actions for ' + task.title">
-              <ion-item-option class="task-card-action task-card-action-edit" [routerLink]="getTaskEditLink(task)" [attr.aria-label]="'Edit task ' + task.title">Edit</ion-item-option>
-              <ion-item-option class="task-card-action task-card-action-delete" (click)="deleteTask(task)" [attr.aria-label]="'Delete task ' + task.title">Delete</ion-item-option>
+              <ion-item-option class="task-card-action task-card-action-edit" [routerLink]="getTaskEditLink(task)" [attr.aria-label]="'Edit task ' + task.title">
+                {{ i18n.t('common.edit') }}
+              </ion-item-option>
+              <ion-item-option class="task-card-action task-card-action-delete" (click)="deleteTask(task)" [attr.aria-label]="'Delete task ' + task.title">
+                {{ i18n.t('common.delete') }}
+              </ion-item-option>
             </ion-item-options>
           </ion-item-sliding>
         </ion-list>
@@ -111,10 +135,10 @@
     <ng-template #emptyState>
       <ion-card class="task-list-empty">
         <ion-card-header>
-          <ion-card-title>{{ presentation.isFilteredEmptyState ? 'No tasks match this due-date filter.' : 'No tasks yet' }}</ion-card-title>
+          <ion-card-title>{{ i18n.t(presentation.isFilteredEmptyState ? 'tasks.empty.filteredTitle' : 'tasks.empty.noneTitle') }}</ion-card-title>
         </ion-card-header>
         <ion-card-content>
-          {{ presentation.isFilteredEmptyState ? 'Try a different due-date filter to see other tasks.' : 'Create a local task to see it here.' }}
+          {{ i18n.t(presentation.isFilteredEmptyState ? 'tasks.empty.filteredBody' : 'tasks.empty.noneBody') }}
         </ion-card-content>
       </ion-card>
     </ng-template>

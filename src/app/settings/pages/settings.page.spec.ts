@@ -1,12 +1,13 @@
 import { CUSTOM_ELEMENTS_SCHEMA } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { FormsModule } from '@angular/forms';
-import { IonicModule } from '@ionic/angular';
+import { IonicModule, ToastController } from '@ionic/angular';
 
 import { BackupFileService } from '../../core/backup/backup-file.service';
 import { BACKUP_ERROR_CODE } from '../../core/backup/backup.model';
 import { BackupService } from '../../core/backup/backup.service';
 import { TaskRepository } from '../../core/data-access/task.repository';
+import { I18nService } from '../../core/i18n/i18n.service';
 import { NotificationService } from '../../core/notifications/notification.service';
 import { AppSettingsService } from '../../core/settings/app-settings.service';
 import { SettingsPage } from './settings.page';
@@ -17,6 +18,9 @@ describe('SettingsPage', () => {
   let appSettingsService: jasmine.SpyObj<AppSettingsService>;
   let notificationService: jasmine.SpyObj<NotificationService>;
   let taskRepository: jasmine.SpyObj<TaskRepository>;
+  let toastController: jasmine.SpyObj<ToastController>;
+  let toastElement: jasmine.SpyObj<HTMLIonToastElement>;
+  let i18nService: I18nService;
 
   beforeEach(() => {
     backupService = jasmine.createSpyObj<BackupService>('BackupService', [
@@ -29,15 +33,23 @@ describe('SettingsPage', () => {
     appSettingsService = jasmine.createSpyObj<AppSettingsService>('AppSettingsService', [
       'getDailySummarySettings',
       'saveDailySummarySettings',
+      'getAppLanguage',
+      'saveAppLanguage',
     ]);
     notificationService = jasmine.createSpyObj<NotificationService>('NotificationService', [
       'requestPermission',
       'syncDailySummary',
     ]);
     taskRepository = jasmine.createSpyObj<TaskRepository>('TaskRepository', ['list']);
+    toastElement = jasmine.createSpyObj<HTMLIonToastElement>('HTMLIonToastElement', ['present']);
+    toastElement.present.and.resolveTo();
+    toastController = jasmine.createSpyObj<ToastController>('ToastController', ['create']);
+    toastController.create.and.resolveTo(toastElement);
 
     appSettingsService.getDailySummarySettings.and.resolveTo({ enabled: false, time: '09:00' });
     appSettingsService.saveDailySummarySettings.and.callFake(async (settings) => settings);
+    appSettingsService.getAppLanguage.and.resolveTo(null);
+    appSettingsService.saveAppLanguage.and.callFake(async (language) => language);
     notificationService.requestPermission.and.resolveTo('granted');
     notificationService.syncDailySummary.and.resolveTo();
     taskRepository.list.and.resolveTo([]);
@@ -51,9 +63,12 @@ describe('SettingsPage', () => {
         { provide: AppSettingsService, useValue: appSettingsService },
         { provide: NotificationService, useValue: notificationService },
         { provide: TaskRepository, useValue: taskRepository },
+        { provide: ToastController, useValue: toastController },
       ],
       schemas: [CUSTOM_ELEMENTS_SCHEMA],
     });
+    i18nService = TestBed.inject(I18nService);
+    i18nService.setLanguage('en');
   });
 
   it('exports backup JSON with a dated filename and shows status feedback for web and native share', async () => {
@@ -73,6 +88,11 @@ describe('SettingsPage', () => {
     backupFileService.exportJsonFile.and.resolveTo('shared');
     await page.exportBackup();
     expect(page.statusMessage).toBe('Backup ready to save or share (doneday-backup-2026-12-14.json).');
+    expect(toastController.create).toHaveBeenCalledWith(jasmine.objectContaining({
+      message: 'Backup ready to save or share (doneday-backup-2026-12-14.json).',
+      cssClass: ['doneday-toast', 'doneday-toast-success'],
+    }));
+    expect(toastElement.present).toHaveBeenCalled();
   });
 
   it('shows an accessible alert if exporting backup fails', async () => {
@@ -87,6 +107,10 @@ describe('SettingsPage', () => {
     expect(page.statusMessage).toBe('');
     expect(page.errorMessage).toContain('Could not export backup');
     expect(fixture.nativeElement.querySelector('[role="alert"]').textContent).toContain('Could not export backup');
+    expect(toastController.create).toHaveBeenCalledWith(jasmine.objectContaining({
+      message: 'Could not export backup. Please try again.',
+      cssClass: ['doneday-toast', 'doneday-toast-danger'],
+    }));
   });
 
   it('shows an error without entering confirmation state when backup JSON is invalid', () => {
@@ -165,6 +189,10 @@ describe('SettingsPage', () => {
     expect(page.errorMessage).toBe('');
     expect(page.statusMessage).toBe('Restored 1 categories and 0 tasks.');
     expect(appSettingsService.getDailySummarySettings).toHaveBeenCalled();
+    expect(toastController.create).toHaveBeenCalledWith(jasmine.objectContaining({
+      message: 'Restored 1 categories and 0 tasks.',
+      cssClass: ['doneday-toast', 'doneday-toast-success'],
+    }));
   });
 
   it('loads and saves daily summary notification settings and requests permission when enabled', async () => {
@@ -173,6 +201,7 @@ describe('SettingsPage', () => {
     const page = fixture.componentInstance;
 
     await page.ionViewWillEnter();
+    expect(toastController.create).not.toHaveBeenCalled();
     expect(page.dailySummaryEnabled).toBeTrue();
     expect(page.dailySummaryTime).toBe('08:15');
 
@@ -183,6 +212,10 @@ describe('SettingsPage', () => {
     expect(appSettingsService.saveDailySummarySettings).toHaveBeenCalledWith({ enabled: true, time: '07:45' });
     expect(notificationService.syncDailySummary).toHaveBeenCalledWith({ enabled: true, time: '07:45' }, []);
     expect(page.notificationStatusMessage).toBe('Daily summary enabled for 07:45.');
+    expect(toastController.create).toHaveBeenCalledWith(jasmine.objectContaining({
+      message: 'Daily summary enabled for 07:45.',
+      cssClass: ['doneday-toast', 'doneday-toast-success'],
+    }));
   });
 
   it('shows an error without saving if notification permission is denied or dismissed', async () => {
@@ -196,6 +229,9 @@ describe('SettingsPage', () => {
 
     expect(appSettingsService.saveDailySummarySettings).not.toHaveBeenCalled();
     expect(page.notificationErrorMessage).toContain('Notification permission was not granted');
+    expect(toastController.create).toHaveBeenCalledWith(jasmine.objectContaining({
+      cssClass: ['doneday-toast', 'doneday-toast-danger'],
+    }));
 
     page.notificationErrorMessage = '';
     notificationService.requestPermission.and.resolveTo('prompt');
@@ -203,5 +239,38 @@ describe('SettingsPage', () => {
 
     expect(appSettingsService.saveDailySummarySettings).not.toHaveBeenCalled();
     expect(page.notificationErrorMessage).toContain('Notification permission was not granted');
+  });
+
+  it('constrains settings shell and cards to viewport width to avoid horizontal overflow', () => {
+    const fixture = TestBed.createComponent(SettingsPage);
+    fixture.detectChanges();
+
+    const styles = Array.from(document.head.querySelectorAll('style'))
+      .map((style) => style.textContent ?? '')
+      .find((text) => text.includes('.settings-shell')) ?? '';
+
+    expect(styles).toContain('minmax(0, 1fr)');
+    expect(styles).toContain('min-width: 0');
+  });
+
+  it('switches language to Spanish, persists preference, and updates UI strings cleanly', async () => {
+    const fixture = TestBed.createComponent(SettingsPage);
+    const page = fixture.componentInstance;
+
+    try {
+      await page.onLanguageChanged('es');
+      fixture.detectChanges();
+
+      expect(appSettingsService.saveAppLanguage).toHaveBeenCalledWith('es');
+      expect(i18nService.language).toBe('es');
+      expect(page.languageStatusMessage).toBe('Idioma actualizado.');
+      expect(toastController.create).toHaveBeenCalledWith(jasmine.objectContaining({
+        message: 'Idioma actualizado.',
+        cssClass: ['doneday-toast', 'doneday-toast-success'],
+      }));
+      expect(fixture.nativeElement.querySelector('ion-title').textContent.trim()).toBe('Configuración');
+    } finally {
+      i18nService.setLanguage('en');
+    }
   });
 });

@@ -4,6 +4,8 @@ import { ActivatedRoute, Router } from '@angular/router';
 import { Category } from '../../categories/models/category.model';
 import { CATEGORY_ERROR_CODE } from '../../categories/models/category-error';
 import { CategoryService } from '../../categories/services/category.service';
+import { I18nService } from '../../core/i18n/i18n.service';
+import { TranslationKey } from '../../core/i18n/translations';
 import { NotificationService } from '../../core/notifications/notification.service';
 import { DEFAULT_TASK_PRIORITY, Task, TaskPriority, TASK_PRIORITIES } from '../models/task.model';
 import { TaskService } from '../services/task.service';
@@ -35,17 +37,22 @@ export class TaskCreatePage {
   private readonly notificationService = inject(NotificationService);
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
+  readonly i18n = inject(I18nService);
 
   get isEditMode(): boolean {
     return this.editTaskId !== null;
   }
 
   get pageTitle(): string {
-    return this.isEditMode ? 'Edit Task' : 'New Task';
+    return this.i18n.t(this.isEditMode ? 'taskForm.editTitle' : 'taskForm.newTitle');
   }
 
   get saveButtonLabel(): string {
-    return this.isEditMode ? 'Save Changes' : 'Save Task';
+    return this.i18n.t(this.isEditMode ? 'taskForm.saveEdit' : 'taskForm.saveNew');
+  }
+
+  getPriorityOptionLabel(priority: TaskPriority): string {
+    return this.i18n.t(`common.priority.${priority}` as TranslationKey);
   }
 
   async ionViewWillEnter(): Promise<void> {
@@ -163,7 +170,7 @@ export class TaskCreatePage {
       return true;
     } catch (error) {
       console.error('Task category list load failed.', error);
-      this.errorMessage = 'Categories could not be loaded. Try again.';
+      this.errorMessage = this.i18n.t('taskForm.error.categoriesLoad');
       this.canRetryCategoryLoad = true;
       return false;
     }
@@ -171,25 +178,25 @@ export class TaskCreatePage {
 
   private toErrorMessage(error: unknown): string {
     if (error instanceof Error && error.message === 'empty-title') {
-      return 'Enter a task title.';
+      return this.i18n.t('taskForm.error.emptyTitle');
     }
 
     if (error instanceof Error && error.message === CATEGORY_ERROR_CODE.NOT_FOUND) {
-      return 'Choose an existing category or leave the task uncategorized.';
+      return this.i18n.t('taskForm.error.categoryNotFound');
     }
 
     if (error instanceof Error && error.message === 'invalid-due-date') {
-      return 'Enter a valid due date.';
+      return this.i18n.t('taskForm.error.invalidDueDate');
     }
 
     if (error instanceof Error && error.message === 'invalid-reminder-at') {
-      return 'Enter a valid reminder date and time.';
+      return this.i18n.t('taskForm.error.invalidReminder');
     }
 
     if (error instanceof Error && error.message === 'task-not-found') {
-      return 'Task not found. Return to the task list and try again.';
+      return this.i18n.t('taskForm.error.notFound');
     }
 
-    return 'The task could not be saved.';
+    return this.i18n.t('taskForm.error.saveFailed');
   }
 }

@@ -1,16 +1,16 @@
 import { Component, inject } from '@angular/core';
 
+import { I18nService } from '../../core/i18n/i18n.service';
+import { TranslationKey } from '../../core/i18n/translations';
 import { Category } from '../models/category.model';
 import { CATEGORY_ERROR_CODE, CategoryErrorCode } from '../models/category-error';
 import { CategoryService } from '../services/category.service';
 
-const CATEGORY_LOAD_ERROR = 'Categories could not be loaded. Try again.';
-const CATEGORY_RELOAD_AFTER_SAVE_ERROR = 'Category saved, but the list could not refresh. Try again.';
-const CATEGORY_ERROR_MESSAGES: Record<CategoryErrorCode, string> = {
-  [CATEGORY_ERROR_CODE.EMPTY_NAME]: 'Enter a category name.',
-  [CATEGORY_ERROR_CODE.NOT_EMPTY]: 'Move or delete tasks in this category before deleting it.',
-  [CATEGORY_ERROR_CODE.DUPLICATE_NAME]: 'A category with this name already exists.',
-  [CATEGORY_ERROR_CODE.NOT_FOUND]: 'This category no longer exists.',
+const CATEGORY_ERROR_KEYS: Record<CategoryErrorCode, TranslationKey> = {
+  [CATEGORY_ERROR_CODE.EMPTY_NAME]: 'categories.error.emptyName',
+  [CATEGORY_ERROR_CODE.NOT_EMPTY]: 'categories.error.notEmpty',
+  [CATEGORY_ERROR_CODE.DUPLICATE_NAME]: 'categories.error.duplicateName',
+  [CATEGORY_ERROR_CODE.NOT_FOUND]: 'categories.error.notFound',
 };
 
 @Component({
@@ -28,11 +28,12 @@ export class CategoryManagePage {
   editingName = '';
 
   private readonly categoryService = inject(CategoryService);
-  private retryCategoryLoadErrorMessage = CATEGORY_LOAD_ERROR;
+  readonly i18n = inject(I18nService);
+  private retryCategoryLoadErrorKey: TranslationKey = 'categories.error.load';
 
   async ionViewWillEnter(): Promise<void> {
     this.resetEditing();
-    await this.reloadCategories(CATEGORY_LOAD_ERROR);
+    await this.reloadCategories('categories.error.load');
   }
 
   async createCategory(): Promise<void> {
@@ -78,7 +79,7 @@ export class CategoryManagePage {
     try {
       await this.categoryService.rename(this.editingCategoryId, { name: this.editingName });
       this.resetEditing();
-      await this.reloadCategories(CATEGORY_RELOAD_AFTER_SAVE_ERROR);
+      await this.reloadCategories('categories.error.reloadAfterSave');
     } catch (error) {
       console.error('Category rename failed.', error);
       this.errorMessage = this.toErrorMessage(error);
@@ -86,23 +87,23 @@ export class CategoryManagePage {
   }
 
   async retryCategoryLoad(): Promise<void> {
-    await this.reloadCategories(this.retryCategoryLoadErrorMessage);
+    await this.reloadCategories(this.retryCategoryLoadErrorKey);
   }
 
   private async loadCategories(): Promise<void> {
     this.categories = await this.categoryService.list();
   }
 
-  private async reloadCategories(errorMessage: string): Promise<void> {
+  private async reloadCategories(errorKey: TranslationKey): Promise<void> {
     this.errorMessage = '';
     this.canRetryCategoryLoad = false;
-    this.retryCategoryLoadErrorMessage = errorMessage;
+    this.retryCategoryLoadErrorKey = errorKey;
 
     try {
       await this.loadCategories();
     } catch (error) {
       console.error('Category list load failed.', error);
-      this.errorMessage = errorMessage;
+      this.errorMessage = this.i18n.t(errorKey);
       this.canRetryCategoryLoad = true;
     }
   }
@@ -114,10 +115,10 @@ export class CategoryManagePage {
 
   private toErrorMessage(error: unknown): string {
     if (error instanceof Error && this.isCategoryErrorCode(error.message)) {
-      return CATEGORY_ERROR_MESSAGES[error.message];
+      return this.i18n.t(CATEGORY_ERROR_KEYS[error.message]);
     }
 
-    return 'The category could not be saved.';
+    return this.i18n.t('categories.error.saveFailed');
   }
 
   private isCategoryErrorCode(value: string): value is CategoryErrorCode {

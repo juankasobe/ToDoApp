@@ -131,4 +131,18 @@ describe('BackupService', () => {
     expect(categoryService.notifyCategoriesChanged).toHaveBeenCalledTimes(1);
     expect(notificationService.resyncAll).toHaveBeenCalledTimes(1);
   });
+
+  it('never includes AI settings or credentials in exported JSON backups', async () => {
+    const rawJson = await service.exportBackupJson();
+    const parsed = JSON.parse(rawJson);
+
+    expect(rawJson).not.toContain(APP_SETTING_KEY.AI_CONSENT_ENABLED);
+    expect(rawJson).not.toContain(APP_SETTING_KEY.AI_CONSENT_GRANTED_AT);
+    expect(rawJson).not.toContain(APP_SETTING_KEY.AI_MODEL);
+    expect(rawJson).not.toContain('apiKey');
+    expect(parsed.preferences).toEqual({
+      dailySummaryEnabled: true,
+      dailySummaryTime: '08:30',
+    });
+  });
 });

@@ -1,9 +1,10 @@
 import { Component, OnDestroy, OnInit, inject } from '@angular/core';
 import { Platform } from '@ionic/angular';
-import { Subscription } from 'rxjs';
+import { Subscription, skip } from 'rxjs';
 
 import { CategoryService, MenuFilter } from './categories/services/category.service';
 import { TaskRepository } from './core/data-access/task.repository';
+import { I18nService } from './core/i18n/i18n.service';
 import { NotificationService } from './core/notifications/notification.service';
 import { AppSettingsService } from './core/settings/app-settings.service';
 import { SQLiteService } from './core/storage/sqlite.service';
@@ -30,7 +31,9 @@ export class AppComponent implements OnInit, OnDestroy {
   private readonly taskRepository = inject(TaskRepository);
   private readonly appSettingsService = inject(AppSettingsService);
   private readonly notificationService = inject(NotificationService);
+  readonly i18n = inject(I18nService);
   private categoryChangesSubscription?: Subscription;
+  private languageChangesSubscription?: Subscription;
 
   constructor() {
     void this.initializeApp();
@@ -40,10 +43,14 @@ export class AppComponent implements OnInit, OnDestroy {
     this.categoryChangesSubscription = this.categoryService.categoryChanges$.subscribe(() => {
       void this.reloadMenuItemsSafely('Category-change');
     });
+    this.languageChangesSubscription = this.i18n.language$.pipe(skip(1)).subscribe(() => {
+      void this.reloadMenuItemsSafely('Category-change');
+    });
   }
 
   ngOnDestroy(): void {
     this.categoryChangesSubscription?.unsubscribe();
+    this.languageChangesSubscription?.unsubscribe();
   }
 
   retryStartup(): Promise<void> {
@@ -57,11 +64,12 @@ export class AppComponent implements OnInit, OnDestroy {
     try {
       await this.platform.ready();
       await this.sqliteService.initialize();
+      await this.initializeLanguageBestEffort();
       await this.loadMenuItems();
       void this.resyncNotificationsBestEffort();
     } catch (error) {
       console.error('SQLite startup initialization failed.', error);
-      this.startupErrorMessage = 'Local storage could not start. Your tasks are still on this device. Try again.';
+      this.startupErrorMessage = this.i18n.t('app.startupError');
     } finally {
       this.isInitializing = false;
     }
@@ -69,11 +77,34 @@ export class AppComponent implements OnInit, OnDestroy {
 
   async loadMenuItems(): Promise<void> {
     const filters = await this.categoryService.getMenuFilters();
-    this.menuItems = filters.map((item) => ({ label: item.label, url: this.toUrl(item) }));
+    this.menuItems = filters.map((item) => ({ label: this.toMenuLabel(item), url: this.toUrl(item) }));
   }
 
   onMenuWillOpen(): Promise<void> {
     return this.reloadMenuItemsSafely('Menu-open');
+  }
+
+  private async initializeLanguageBestEffort(): Promise<void> {
+    try {
+      const saved = typeof this.appSettingsService.getAppLanguage === 'function'
+        ? await this.appSettingsService.getAppLanguage()
+        : null;
+      this.i18n.setLanguage(saved ?? this.i18n.detectInitialLanguage());
+    } catch {
+      this.i18n.setLanguage(this.i18n.detectInitialLanguage());
+    }
+  }
+
+  private toMenuLabel(item: MenuFilter): string {
+    if (item.filter.kind === 'all') {
+      return this.i18n.t('menu.allTasks');
+    }
+
+    if (item.filter.kind === 'uncategorized') {
+      return this.i18n.t('menu.uncategorized');
+    }
+
+    return item.label;
   }
 
   private async reloadMenuItemsSafely(source: 'Category-change' | 'Menu-open'): Promise<void> {

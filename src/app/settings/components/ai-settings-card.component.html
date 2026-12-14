@@ -1,0 +1,99 @@
+<section class="settings-card" aria-labelledby="ai-section-title">
+  <h2 id="ai-section-title">{{ i18n.t('aiSettings.title') }}</h2>
+  <p class="settings-description">
+    {{ i18n.t('aiSettings.description') }}
+  </p>
+
+  <ion-item class="settings-row">
+    <ion-label>{{ i18n.t('aiSettings.enableToggle') }}</ion-label>
+    <ion-toggle
+      id="ai-consent-toggle"
+      slot="end"
+      [(ngModel)]="aiConsentEnabled"
+      [attr.aria-label]="i18n.t('aiSettings.enableToggle')">
+    </ion-toggle>
+  </ion-item>
+
+  <ion-item class="settings-row">
+    <ion-label position="stacked">{{ i18n.t('aiSettings.modelLabel') }}</ion-label>
+    <ion-select
+      id="ai-model-select"
+      interface="popover"
+      [interfaceOptions]="selectPopoverOptions"
+      [(ngModel)]="selectedModel"
+      [attr.aria-label]="i18n.t('aiSettings.modelLabel')">
+      <ion-select-option *ngFor="let modelId of modelIds" [value]="modelId">
+        {{ getModelLabel(modelId) }}
+      </ion-select-option>
+    </ion-select>
+  </ion-item>
+
+  <ion-button expand="block" [disabled]="isSavingSettings" (click)="saveAiSettings()">
+    {{ i18n.t('aiSettings.savePreferences') }}
+  </ion-button>
+
+  <section
+    id="ai-preferences-feedback"
+    class="settings-feedback"
+    *ngIf="feedbackSection === 'preferences' && (errorMessage || statusMessage)">
+    <ion-note color="danger" role="alert" aria-live="assertive" *ngIf="errorMessage">
+      {{ errorMessage }}
+    </ion-note>
+    <p class="settings-status" role="status" aria-live="polite" *ngIf="statusMessage">
+      {{ statusMessage }}
+    </p>
+  </section>
+
+  <div class="ai-key-status" aria-live="polite">
+    <span class="ai-key-status-label">{{ i18n.t('aiSettings.apiKeyStatusLabel') }}</span>
+    <span class="ai-key-status-badge" [class.ai-key-configured]="hasStoredKey">{{ keyStatusLabel }}</span>
+  </div>
+
+  <p class="ai-web-warning" *ngIf="!isHardwareBacked">
+    {{ i18n.t('aiSettings.webWarning') }}
+  </p>
+
+  <label class="settings-file-picker" for="ai-api-key-input">
+    <span>{{ i18n.t('aiSettings.apiKeyLabel') }}</span>
+    <input
+      id="ai-api-key-input"
+      type="password"
+      autocomplete="off"
+      [placeholder]="i18n.t('aiSettings.apiKeyPlaceholder')"
+      [attr.placeholder]="i18n.t('aiSettings.apiKeyPlaceholder')"
+      [(ngModel)]="apiKeyInput" />
+  </label>
+
+  <div class="settings-actions">
+    <ion-button expand="block" [disabled]="isManagingKey || isTestingConnection" (click)="saveApiKey()">
+      {{ i18n.t('aiSettings.saveKey') }}
+    </ion-button>
+    <ion-button
+      expand="block"
+      fill="outline"
+      [disabled]="!hasStoredKey || isManagingKey || isTestingConnection"
+      (click)="testConnection()">
+      {{ i18n.t(isTestingConnection ? 'aiSettings.testingConnection' : 'aiSettings.testConnection') }}
+    </ion-button>
+    <ion-button
+      color="danger"
+      fill="clear"
+      expand="block"
+      [disabled]="!hasStoredKey || isManagingKey || isTestingConnection"
+      (click)="removeApiKey()">
+      {{ i18n.t('aiSettings.removeKey') }}
+    </ion-button>
+  </div>
+
+  <section
+    id="ai-key-feedback"
+    class="settings-feedback"
+    *ngIf="feedbackSection === 'key' && (errorMessage || statusMessage)">
+    <ion-note color="danger" role="alert" aria-live="assertive" *ngIf="errorMessage">
+      {{ errorMessage }}
+    </ion-note>
+    <p class="settings-status" role="status" aria-live="polite" *ngIf="statusMessage">
+      {{ statusMessage }}
+    </p>
+  </section>
+</section>
