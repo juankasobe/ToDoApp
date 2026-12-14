@@ -1,6 +1,8 @@
 import { TestBed } from '@angular/core/testing';
 
 import { TaskRepository } from '../../core/data-access/task.repository';
+import { NotificationService } from '../../core/notifications/notification.service';
+import { AppSettingsService } from '../../core/settings/app-settings.service';
 import { CATEGORY_ERROR_CODE } from '../../categories/models/category-error';
 import { TaskService } from './task.service';
 
@@ -11,12 +13,30 @@ const createTask = (priority: 'low' | 'medium' | 'high' = 'medium') => ({
 
 describe('TaskService', () => {
   let repository: jasmine.SpyObj<TaskRepository>;
+  let notificationService: jasmine.SpyObj<NotificationService>;
+  let appSettingsService: jasmine.SpyObj<AppSettingsService>;
   let service: TaskService;
 
   beforeEach(() => {
     repository = jasmine.createSpyObj<TaskRepository>('TaskRepository', ['list', 'create', 'getById', 'update', 'setCompleted', 'delete']);
+    notificationService = jasmine.createSpyObj<NotificationService>('NotificationService', [
+      'syncTaskReminder',
+      'cancelTaskReminder',
+      'syncDailySummary',
+    ]);
+    appSettingsService = jasmine.createSpyObj<AppSettingsService>('AppSettingsService', ['getDailySummarySettings']);
+    notificationService.syncTaskReminder.and.resolveTo();
+    notificationService.cancelTaskReminder.and.resolveTo();
+    notificationService.syncDailySummary.and.resolveTo();
+    appSettingsService.getDailySummarySettings.and.resolveTo({ enabled: false, time: '09:00' });
+
     TestBed.configureTestingModule({
-      providers: [TaskService, { provide: TaskRepository, useValue: repository }],
+      providers: [
+        TaskService,
+        { provide: TaskRepository, useValue: repository },
+        { provide: NotificationService, useValue: notificationService },
+        { provide: AppSettingsService, useValue: appSettingsService },
+      ],
     });
     service = TestBed.inject(TaskService);
   });
@@ -277,5 +297,24 @@ describe('TaskService', () => {
       dueDate: null,
       reminderAt: '2026-12-20T09:00',
     });
+  });
+
+  it('syncs task notifications best-effort on create, complete, and delete without breaking mutations if sync fails', async () => {
+    const created = { ...createTask(), reminderAt: '2026-12-20T09:00' };
+    repository.create.and.resolveTo(created);
+    repository.setCompleted.and.resolveTo({ ...created, completed: true });
+    repository.list.and.resolveTo([]);
+    appSettingsService.getDailySummarySettings.and.resolveTo({ enabled: true, time: '09:00' });
+
+    await service.create({ title: 'Buy milk', categoryId: null, reminderAt: '2026-12-20T09:00' });
+    expect(notificationService.syncTaskReminder).toHaveBeenCalledWith(created);
+    expect(notificationService.syncDailySummary).toHaveBeenCalled();
+
+    spyOn(console, 'error');
+    notificationService.syncTaskReminder.and.rejectWith(new Error('notif-failed'));
+    await expectAsync(service.setCompleted('task-1', true)).toBeResolved();
+
+    await service.delete('task-1');
+    expect(notificationService.cancelTaskReminder).toHaveBeenCalledWith('task-1');
   });
 });

@@ -181,6 +181,10 @@ export class TaskListPage {
     return task.dueDate ? `Due: ${task.dueDate}` : null;
   }
 
+  getReminderLabel(task: Task): string | null {
+    return task.reminderAt ? `Reminder: ${task.reminderAt.replace('T', ' ')}` : null;
+  }
+
   isTaskOverdue(task: Task): boolean {
     return task.dueDate !== null && !task.completed && task.dueDate < this.localToday();
   }

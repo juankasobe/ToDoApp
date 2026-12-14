@@ -7,6 +7,9 @@ import { Subject } from 'rxjs';
 
 import { AppComponent } from './app.component';
 import { CategoryService } from './categories/services/category.service';
+import { TaskRepository } from './core/data-access/task.repository';
+import { NotificationService } from './core/notifications/notification.service';
+import { AppSettingsService } from './core/settings/app-settings.service';
 import { SQLiteService } from './core/storage/sqlite.service';
 
 @Component({ standalone: false, template: '' })
@@ -15,6 +18,9 @@ class RouteStubComponent {}
 describe('AppComponent', () => {
   let categoryService: jasmine.SpyObj<CategoryService>;
   let sqliteService: jasmine.SpyObj<SQLiteService>;
+  let taskRepository: jasmine.SpyObj<TaskRepository>;
+  let appSettingsService: jasmine.SpyObj<AppSettingsService>;
+  let notificationService: jasmine.SpyObj<NotificationService>;
   let consoleErrorSpy: jasmine.Spy<typeof console.error>;
   let categoryChanges: Subject<void>;
 
@@ -23,6 +29,12 @@ describe('AppComponent', () => {
     categoryChanges = new Subject<void>();
     Object.defineProperty(categoryService, 'categoryChanges$', { value: categoryChanges.asObservable() });
     sqliteService = jasmine.createSpyObj<SQLiteService>('SQLiteService', ['initialize']);
+    taskRepository = jasmine.createSpyObj<TaskRepository>('TaskRepository', ['list']);
+    appSettingsService = jasmine.createSpyObj<AppSettingsService>('AppSettingsService', ['getDailySummarySettings']);
+    notificationService = jasmine.createSpyObj<NotificationService>('NotificationService', ['resyncAll']);
+    taskRepository.list.and.resolveTo([]);
+    appSettingsService.getDailySummarySettings.and.resolveTo({ enabled: false, time: '09:00' });
+    notificationService.resyncAll.and.resolveTo();
     consoleErrorSpy = spyOn(console, 'error');
     sqliteService.initialize.and.callFake(() => Promise.resolve({} as never));
     categoryService.getMenuFilters.and.resolveTo([
@@ -47,6 +59,9 @@ describe('AppComponent', () => {
         { provide: Platform, useValue: { ready: () => Promise.resolve() } },
         { provide: SQLiteService, useValue: sqliteService },
         { provide: CategoryService, useValue: categoryService },
+        { provide: TaskRepository, useValue: taskRepository },
+        { provide: AppSettingsService, useValue: appSettingsService },
+        { provide: NotificationService, useValue: notificationService },
       ],
       schemas: [CUSTOM_ELEMENTS_SCHEMA],
     }).compileComponents();

@@ -786,5 +786,7 @@ describe('TaskListPage', () => {
     expect(snapshot.progressSummary).toEqual({ total: 4, completed: 1, percentage: 25, value: 0.25 });
     expect(page.trackBySectionKey(0, snapshot.sections[0])).toBe('overdue');
     expect(page.trackByTaskId(0, snapshot.sections[0].tasks[0])).toBe('overdue-1');
+    expect(page.getReminderLabel({ reminderAt: '2026-12-15T09:30' } as Task)).toBe('Reminder: 2026-12-15 09:30');
+    expect(page.getReminderLabel({ reminderAt: null } as Task)).toBeNull();
   });
 });

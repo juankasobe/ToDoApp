@@ -4,6 +4,7 @@ import { CategoryService } from '../../categories/services/category.service';
 import { CategoryRepository } from '../data-access/category.repository';
 import { SQLITE_FALSE, SQLITE_TRUE } from '../data-access/sqlite-boolean';
 import { TaskRepository } from '../data-access/task.repository';
+import { NotificationService } from '../notifications/notification.service';
 import { APP_SETTING_KEY, AppSettingsService } from '../settings/app-settings.service';
 import { SQLiteService } from '../storage/sqlite.service';
 import { BACKUP_APP_ID, BACKUP_ERROR_CODE, BACKUP_SCHEMA_VERSION } from './backup.model';
@@ -16,6 +17,7 @@ describe('BackupService', () => {
   let sqliteService: jasmine.SpyObj<SQLiteService>;
   let categoryService: jasmine.SpyObj<CategoryService>;
   let appSettingsService: jasmine.SpyObj<AppSettingsService>;
+  let notificationService: jasmine.SpyObj<NotificationService>;
 
   beforeEach(() => {
     categoryRepository = jasmine.createSpyObj<CategoryRepository>('CategoryRepository', ['list']);
@@ -23,7 +25,9 @@ describe('BackupService', () => {
     sqliteService = jasmine.createSpyObj<SQLiteService>('SQLiteService', ['runAtomicBatch']);
     categoryService = jasmine.createSpyObj<CategoryService>('CategoryService', ['notifyCategoriesChanged']);
     appSettingsService = jasmine.createSpyObj<AppSettingsService>('AppSettingsService', ['getDailySummarySettings']);
+    notificationService = jasmine.createSpyObj<NotificationService>('NotificationService', ['resyncAll']);
     appSettingsService.getDailySummarySettings.and.resolveTo({ enabled: true, time: '08:30' });
+    notificationService.resyncAll.and.resolveTo();
 
     categoryRepository.list.and.resolveTo([
       { id: 'cat-1', name: 'Work', createdAt: '2026-12-14T08:00:00.000Z' },
@@ -60,6 +64,7 @@ describe('BackupService', () => {
         { provide: SQLiteService, useValue: sqliteService },
         { provide: CategoryService, useValue: categoryService },
         { provide: AppSettingsService, useValue: appSettingsService },
+        { provide: NotificationService, useValue: notificationService },
       ],
     });
 
@@ -124,5 +129,6 @@ describe('BackupService', () => {
       },
     ]);
     expect(categoryService.notifyCategoriesChanged).toHaveBeenCalledTimes(1);
+    expect(notificationService.resyncAll).toHaveBeenCalledTimes(1);
   });
 });

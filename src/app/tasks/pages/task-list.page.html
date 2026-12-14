@@ -93,6 +93,7 @@
                   </div>
                   <div class="task-metadata-column">
                     <p class="task-metadata" *ngIf="getDueDateLabel(task) as dueDateLabel">{{ dueDateLabel }}</p>
+                    <p class="task-metadata" *ngIf="getReminderLabel(task) as reminderLabel">{{ reminderLabel }}</p>
                     <p class="task-metadata">Status: {{ task.completed ? 'Completed' : 'Open' }}</p>
                   </div>
                 </div>

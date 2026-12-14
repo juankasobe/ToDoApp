@@ -1,13 +1,20 @@
 import { CUSTOM_ELEMENTS_SCHEMA } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
+import { FormsModule } from '@angular/forms';
 import { IonicModule } from '@ionic/angular';
 
 import { BACKUP_ERROR_CODE } from '../../core/backup/backup.model';
 import { BackupService } from '../../core/backup/backup.service';
+import { TaskRepository } from '../../core/data-access/task.repository';
+import { NotificationService } from '../../core/notifications/notification.service';
+import { AppSettingsService } from '../../core/settings/app-settings.service';
 import { SettingsPage } from './settings.page';
 
 describe('SettingsPage', () => {
   let backupService: jasmine.SpyObj<BackupService>;
+  let appSettingsService: jasmine.SpyObj<AppSettingsService>;
+  let notificationService: jasmine.SpyObj<NotificationService>;
+  let taskRepository: jasmine.SpyObj<TaskRepository>;
 
   beforeEach(() => {
     backupService = jasmine.createSpyObj<BackupService>('BackupService', [
@@ -15,11 +22,31 @@ describe('SettingsPage', () => {
       'parseBackup',
       'restoreFromJson',
     ]);
+    appSettingsService = jasmine.createSpyObj<AppSettingsService>('AppSettingsService', [
+      'getDailySummarySettings',
+      'saveDailySummarySettings',
+    ]);
+    notificationService = jasmine.createSpyObj<NotificationService>('NotificationService', [
+      'requestPermission',
+      'syncDailySummary',
+    ]);
+    taskRepository = jasmine.createSpyObj<TaskRepository>('TaskRepository', ['list']);
+
+    appSettingsService.getDailySummarySettings.and.resolveTo({ enabled: false, time: '09:00' });
+    appSettingsService.saveDailySummarySettings.and.callFake(async (settings) => settings);
+    notificationService.requestPermission.and.resolveTo('granted');
+    notificationService.syncDailySummary.and.resolveTo();
+    taskRepository.list.and.resolveTo([]);
 
     TestBed.configureTestingModule({
       declarations: [SettingsPage],
-      imports: [IonicModule.forRoot()],
-      providers: [{ provide: BackupService, useValue: backupService }],
+      imports: [FormsModule, IonicModule.forRoot()],
+      providers: [
+        { provide: BackupService, useValue: backupService },
+        { provide: AppSettingsService, useValue: appSettingsService },
+        { provide: NotificationService, useValue: notificationService },
+        { provide: TaskRepository, useValue: taskRepository },
+      ],
       schemas: [CUSTOM_ELEMENTS_SCHEMA],
     });
   });
@@ -131,5 +158,37 @@ describe('SettingsPage', () => {
     expect(page.pendingRestoreSummary).toBeNull();
     expect(page.errorMessage).toBe('');
     expect(page.statusMessage).toBe('Restored 1 categories and 0 tasks.');
+    expect(appSettingsService.getDailySummarySettings).toHaveBeenCalled();
+  });
+
+  it('loads and saves daily summary notification settings and requests permission when enabled', async () => {
+    appSettingsService.getDailySummarySettings.and.resolveTo({ enabled: true, time: '08:15' });
+    const fixture = TestBed.createComponent(SettingsPage);
+    const page = fixture.componentInstance;
+
+    await page.ionViewWillEnter();
+    expect(page.dailySummaryEnabled).toBeTrue();
+    expect(page.dailySummaryTime).toBe('08:15');
+
+    page.dailySummaryTime = '07:45';
+    await page.saveNotificationSettings();
+
+    expect(notificationService.requestPermission).toHaveBeenCalledTimes(1);
+    expect(appSettingsService.saveDailySummarySettings).toHaveBeenCalledWith({ enabled: true, time: '07:45' });
+    expect(notificationService.syncDailySummary).toHaveBeenCalledWith({ enabled: true, time: '07:45' }, []);
+    expect(page.notificationStatusMessage).toBe('Daily summary enabled for 07:45.');
+  });
+
+  it('shows an error without saving if notification permission is denied', async () => {
+    notificationService.requestPermission.and.resolveTo('denied');
+    const fixture = TestBed.createComponent(SettingsPage);
+    const page = fixture.componentInstance;
+
+    page.dailySummaryEnabled = true;
+    page.dailySummaryTime = '09:00';
+    await page.saveNotificationSettings();
+
+    expect(appSettingsService.saveDailySummarySettings).not.toHaveBeenCalled();
+    expect(page.notificationErrorMessage).toContain('Notification permission was denied');
   });
 });

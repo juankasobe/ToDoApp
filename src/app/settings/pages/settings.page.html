@@ -57,5 +57,43 @@
         </div>
       </section>
     </section>
+
+    <section class="settings-card" aria-labelledby="notifications-section-title">
+      <h2 id="notifications-section-title">Daily Summary Notifications</h2>
+      <p class="settings-description">
+        Receive a local daily summary reminder for tasks due today and overdue tasks.
+      </p>
+
+      <ion-item class="settings-row">
+        <ion-label>Enable daily summary</ion-label>
+        <ion-toggle
+          id="daily-summary-toggle"
+          slot="end"
+          [(ngModel)]="dailySummaryEnabled"
+          aria-label="Enable daily summary notifications">
+        </ion-toggle>
+      </ion-item>
+
+      <label class="settings-file-picker" for="daily-summary-time">
+        <span>Summary time</span>
+        <input
+          id="daily-summary-time"
+          type="time"
+          [(ngModel)]="dailySummaryTime" />
+      </label>
+
+      <ion-button expand="block" [disabled]="isSavingNotifications" (click)="saveNotificationSettings()">
+        Save Notification Settings
+      </ion-button>
+
+      <section class="settings-feedback">
+        <ion-note color="danger" role="alert" aria-live="assertive" *ngIf="notificationErrorMessage">
+          {{ notificationErrorMessage }}
+        </ion-note>
+        <p class="settings-status" role="status" aria-live="polite" *ngIf="notificationStatusMessage">
+          {{ notificationStatusMessage }}
+        </p>
+      </section>
+    </section>
   </main>
 </ion-content>

@@ -2,6 +2,9 @@ import { Component, inject } from '@angular/core';
 
 import { BACKUP_ERROR_CODE } from '../../core/backup/backup.model';
 import { BackupService } from '../../core/backup/backup.service';
+import { TaskRepository } from '../../core/data-access/task.repository';
+import { NotificationService } from '../../core/notifications/notification.service';
+import { AppSettingsService, DEFAULT_DAILY_SUMMARY_SETTINGS } from '../../core/settings/app-settings.service';
 
 export interface PendingRestoreSummary {
   categoriesCount: number;
@@ -17,13 +20,74 @@ export interface PendingRestoreSummary {
 })
 export class SettingsPage {
   private readonly backupService = inject(BackupService);
+  private readonly appSettingsService = inject(AppSettingsService);
+  private readonly notificationService = inject(NotificationService);
+  private readonly taskRepository = inject(TaskRepository);
 
   isExporting = false;
   isRestoring = false;
+  isSavingNotifications = false;
   statusMessage = '';
   errorMessage = '';
+  notificationStatusMessage = '';
+  notificationErrorMessage = '';
+  dailySummaryEnabled = DEFAULT_DAILY_SUMMARY_SETTINGS.enabled;
+  dailySummaryTime = DEFAULT_DAILY_SUMMARY_SETTINGS.time;
   pendingRestoreRawJson = '';
   pendingRestoreSummary: PendingRestoreSummary | null = null;
+
+  async ionViewWillEnter(): Promise<void> {
+    await this.loadNotificationSettings();
+  }
+
+  async loadNotificationSettings(): Promise<void> {
+    try {
+      const settings = await this.appSettingsService.getDailySummarySettings();
+      this.dailySummaryEnabled = settings.enabled;
+      this.dailySummaryTime = settings.time;
+    } catch {
+      this.notificationErrorMessage = 'Could not load notification settings.';
+    }
+  }
+
+  async saveNotificationSettings(): Promise<void> {
+    if (this.isSavingNotifications) {
+      return;
+    }
+
+    this.isSavingNotifications = true;
+    this.notificationStatusMessage = '';
+    this.notificationErrorMessage = '';
+
+    try {
+      if (this.dailySummaryEnabled) {
+        const permission = await this.notificationService.requestPermission();
+        if (permission === 'denied') {
+          this.notificationErrorMessage =
+            'Notification permission was denied. Enable notifications in Android settings.';
+          return;
+        }
+      }
+
+      const saved = await this.appSettingsService.saveDailySummarySettings({
+        enabled: this.dailySummaryEnabled,
+        time: this.dailySummaryTime,
+      });
+      const tasks = await this.taskRepository.list();
+      await this.notificationService.syncDailySummary(saved, tasks);
+
+      this.notificationStatusMessage = saved.enabled
+        ? `Daily summary enabled for ${saved.time}.`
+        : 'Daily summary disabled.';
+    } catch (error) {
+      this.notificationErrorMessage =
+        error instanceof Error && error.message === 'invalid-daily-summary-time'
+          ? 'Enter a valid summary time (HH:mm).'
+          : 'Could not save notification settings.';
+    } finally {
+      this.isSavingNotifications = false;
+    }
+  }
 
   async exportBackup(): Promise<void> {
     if (this.isExporting || this.isRestoring) {
@@ -98,6 +162,7 @@ export class SettingsPage {
     try {
       const summary = await this.backupService.restoreFromJson(this.pendingRestoreRawJson);
       this.clearPendingRestore();
+      await this.loadNotificationSettings();
       this.statusMessage = `Restored ${summary.categoriesCount} categories and ${summary.tasksCount} tasks.`;
     } catch (error) {
       this.errorMessage = this.describeBackupError(error);

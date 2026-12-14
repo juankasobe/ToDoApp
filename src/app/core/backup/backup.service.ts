@@ -4,7 +4,8 @@ import { CategoryService } from '../../categories/services/category.service';
 import { CategoryRepository } from '../data-access/category.repository';
 import { SQLITE_FALSE, SQLITE_TRUE } from '../data-access/sqlite-boolean';
 import { TaskRepository } from '../data-access/task.repository';
-import { APP_SETTING_KEY, AppSettingsService } from '../settings/app-settings.service';
+import { NotificationService } from '../notifications/notification.service';
+import { APP_SETTING_KEY, AppSettingsService, DEFAULT_DAILY_SUMMARY_SETTINGS } from '../settings/app-settings.service';
 import { SQLiteBatchStatement, SQLiteService } from '../storage/sqlite.service';
 import {
   BACKUP_APP_ID,
@@ -21,6 +22,7 @@ export class BackupService {
   private readonly sqliteService = inject(SQLiteService);
   private readonly categoryService = inject(CategoryService);
   private readonly appSettingsService = inject(AppSettingsService);
+  private readonly notificationService = inject(NotificationService);
 
   async exportBackup(): Promise<BackupPayload> {
     const [categories, tasks, dailySummary] = await Promise.all([
@@ -106,6 +108,15 @@ export class BackupService {
 
     await this.sqliteService.runAtomicBatch(statements);
     this.categoryService.notifyCategoriesChanged();
+
+    try {
+      await this.notificationService.resyncAll(payload.tasks, {
+        enabled: payload.preferences.dailySummaryEnabled ?? DEFAULT_DAILY_SUMMARY_SETTINGS.enabled,
+        time: payload.preferences.dailySummaryTime ?? DEFAULT_DAILY_SUMMARY_SETTINGS.time,
+      });
+    } catch (error) {
+      console.error('Backup notification resync failed.', error);
+    }
 
     return {
       categoriesCount: payload.categories.length,

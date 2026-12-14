@@ -64,6 +64,16 @@
       </ion-button>
     </fieldset>
 
+    <fieldset aria-label="Reminder">
+      <ion-item>
+        <ion-label position="stacked">Reminder</ion-label>
+        <ion-input id="reminder-at-input" name="reminderAt" type="datetime-local" [(ngModel)]="reminderAt"></ion-input>
+      </ion-item>
+      <ion-button fill="clear" aria-label="Clear reminder" (click)="clearReminderAt()">
+        Clear reminder
+      </ion-button>
+    </fieldset>
+
     <section role="group" aria-label="Form feedback">
       <ion-note color="danger" role="alert" aria-live="assertive" aria-atomic="true" *ngIf="errorMessage">
         {{ errorMessage }}

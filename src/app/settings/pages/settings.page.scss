@@ -87,6 +87,14 @@
   padding: 0.875rem;
 }
 
+.settings-row {
+  --background: rgba(43, 29, 75, 0.96);
+  --border-color: transparent;
+  --color: #f8f4ff;
+  border: 1px solid rgba(201, 192, 217, 0.3);
+  border-radius: 0.875rem;
+}
+
 ion-button {
   --background: #6f43ae;
   --border-radius: 0.875rem;

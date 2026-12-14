@@ -7,12 +7,14 @@ import { Subject } from 'rxjs';
 
 import { CategoryService } from '../../categories/services/category.service';
 import { CATEGORY_ERROR_CODE } from '../../categories/models/category-error';
+import { NotificationService } from '../../core/notifications/notification.service';
 import { TaskService } from '../services/task.service';
 import { TaskCreatePage } from './task-create.page';
 
 describe('TaskCreatePage', () => {
   let taskService: jasmine.SpyObj<TaskService>;
   let categoryService: jasmine.SpyObj<CategoryService>;
+  let notificationService: jasmine.SpyObj<NotificationService>;
   let router: jasmine.SpyObj<Router>;
   let paramMap: Map<string, string>;
   let page: TaskCreatePage;
@@ -20,6 +22,8 @@ describe('TaskCreatePage', () => {
   beforeEach(() => {
     taskService = jasmine.createSpyObj<TaskService>('TaskService', ['create', 'getById', 'update']);
     categoryService = jasmine.createSpyObj<CategoryService>('CategoryService', ['list']);
+    notificationService = jasmine.createSpyObj<NotificationService>('NotificationService', ['requestPermission']);
+    notificationService.requestPermission.and.resolveTo('granted');
     router = jasmine.createSpyObj<Router>('Router', ['navigateByUrl']);
     Object.defineProperty(router, 'events', { value: new Subject() });
     paramMap = new Map();
@@ -34,6 +38,7 @@ describe('TaskCreatePage', () => {
         TaskCreatePage,
         { provide: TaskService, useValue: taskService },
         { provide: CategoryService, useValue: categoryService },
+        { provide: NotificationService, useValue: notificationService },
         { provide: Router, useValue: router },
         { provide: ActivatedRoute, useValue: { snapshot: { paramMap } } },
       ],
@@ -171,7 +176,7 @@ describe('TaskCreatePage', () => {
     fixture.detectChanges();
 
     expect(taskService.create).toHaveBeenCalledWith({
-      title: 'Plan workout', categoryId: null, priority: 'medium', dueDate: null,
+      title: 'Plan workout', categoryId: null, priority: 'medium', dueDate: null, reminderAt: null,
     });
     expect(router.navigateByUrl).toHaveBeenCalledWith('/tasks');
     expect(form.querySelector('[role="alert"]')).toBeNull();
@@ -197,6 +202,7 @@ describe('TaskCreatePage', () => {
       categoryId: 'health',
       priority: 'medium',
       dueDate: null,
+      reminderAt: null,
     });
     expect(router.navigateByUrl).toHaveBeenCalledWith('/tasks');
   });
@@ -221,6 +227,7 @@ describe('TaskCreatePage', () => {
       categoryId: null,
       priority: 'high',
       dueDate: null,
+      reminderAt: null,
     });
   });
 
@@ -254,6 +261,7 @@ describe('TaskCreatePage', () => {
       categoryId: null,
       priority: 'medium',
       dueDate: '2026-07-15',
+      reminderAt: null,
     });
     expect(component.dueDate).toBeNull();
   });
@@ -286,7 +294,7 @@ describe('TaskCreatePage', () => {
     fixture.nativeElement.querySelector('ion-button[expand="block"]').click();
     await fixture.whenStable();
 
-    expect(taskService.create).toHaveBeenCalledWith({ title: 'Plan workout', categoryId: null, priority: 'high', dueDate: null });
+    expect(taskService.create).toHaveBeenCalledWith({ title: 'Plan workout', categoryId: null, priority: 'high', dueDate: null, reminderAt: null });
   });
 
   it('shows feedback when the title is empty and does not create a task', async () => {
@@ -352,6 +360,7 @@ describe('TaskCreatePage', () => {
       categoryId: 'health',
       priority: 'high',
       dueDate: '2026-07-15',
+      reminderAt: null,
     });
   });
 
@@ -381,6 +390,7 @@ describe('TaskCreatePage', () => {
       categoryId: 'health',
       priority: 'medium',
       dueDate: null,
+      reminderAt: null,
     });
   });
 
@@ -416,6 +426,7 @@ describe('TaskCreatePage', () => {
       categoryId: null,
       priority: 'medium',
       dueDate: null,
+      reminderAt: null,
     });
     expect(router.navigateByUrl).toHaveBeenCalledWith('/tasks');
   });
@@ -453,6 +464,7 @@ describe('TaskCreatePage', () => {
       categoryId: 'health',
       priority: 'low',
       dueDate: null,
+      reminderAt: null,
     });
   });
 
@@ -477,7 +489,7 @@ describe('TaskCreatePage', () => {
     await fixture.whenStable();
 
     expect(taskService.update).toHaveBeenCalledWith({
-      id: 'task-1', title: 'Buy milk', categoryId: 'health', priority: 'high', dueDate: null,
+      id: 'task-1', title: 'Buy milk', categoryId: 'health', priority: 'high', dueDate: null, reminderAt: null,
     });
   });
 
@@ -614,5 +626,47 @@ describe('TaskCreatePage', () => {
     expect(component.selectPopoverOptions).toEqual({ cssClass: 'doneday-select-popover' });
     expect(selects.length).toBe(2);
     expect(selects.every((select) => select.getAttribute('interface') === 'popover')).toBeTrue();
+  });
+
+  it('requests notification permission and saves or clears reminderAt', async () => {
+    taskService.create.and.resolveTo({
+      id: 'task-1',
+      title: 'Doctor',
+      completed: false,
+      categoryId: null,
+      createdAt: '2026-12-14T10:00:00.000Z',
+      priority: 'medium',
+      dueDate: null,
+      reminderAt: '2026-12-15T08:30',
+    });
+
+    await page.ionViewWillEnter();
+    page.title = 'Doctor';
+    page.reminderAt = '2026-12-15T08:30';
+    await page.save();
+
+    expect(notificationService.requestPermission).toHaveBeenCalledTimes(1);
+    expect(taskService.create).toHaveBeenCalledWith({
+      title: 'Doctor',
+      categoryId: null,
+      priority: 'medium',
+      dueDate: null,
+      reminderAt: '2026-12-15T08:30',
+    });
+
+    page.reminderAt = '2026-12-15T08:30';
+    page.clearReminderAt();
+    expect(page.reminderAt).toBeNull();
+  });
+
+  it('shows validation feedback when invalid-reminder-at is thrown', async () => {
+    taskService.create.and.rejectWith(new Error('invalid-reminder-at'));
+    page.title = 'Doctor';
+    page.reminderAt = 'bad';
+
+    await page.save();
+
+    expect(page.errorMessage).toBe('Enter a valid reminder date and time.');
+    expect(router.navigateByUrl).not.toHaveBeenCalled();
   });
 });

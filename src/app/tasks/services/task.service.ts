@@ -10,6 +10,8 @@ import {
 } from '../models/task.model';
 import { CATEGORY_ERROR_CODE } from '../../categories/models/category-error';
 import { TaskListFilter, TaskRepository } from '../../core/data-access/task.repository';
+import { NotificationService } from '../../core/notifications/notification.service';
+import { AppSettingsService } from '../../core/settings/app-settings.service';
 
 export type TaskFilter =
   | { kind: 'all' }
@@ -36,6 +38,8 @@ export type UpdateTaskCommand = {
 @Injectable({ providedIn: 'root' })
 export class TaskService {
   private readonly repository = inject(TaskRepository);
+  private readonly notificationService = inject(NotificationService);
+  private readonly appSettingsService = inject(AppSettingsService);
 
   async list(filter: TaskFilter = { kind: 'all' }): Promise<Task[]> {
     const repositoryFilter = this.toRepositoryFilter(filter);
@@ -50,13 +54,15 @@ export class TaskService {
     }
 
     try {
-      return await this.repository.create({
+      const created = await this.repository.create({
         title,
         categoryId: command.categoryId,
         priority: this.resolvePriority(command.priority),
         dueDate: this.normalizeDueDate(command.dueDate),
         reminderAt: this.normalizeReminderAt(command.reminderAt),
       });
+      await this.syncAfterTaskMutation(created);
+      return created;
     } catch (error) {
       if (error instanceof Error && error.message === CATEGORY_ERROR_CODE.NOT_FOUND) {
         throw new Error(CATEGORY_ERROR_CODE.NOT_FOUND);
@@ -85,13 +91,15 @@ export class TaskService {
         ? await this.repository.getById(command.id)
         : null;
 
-      return await this.repository.update(command.id, {
+      const updated = await this.repository.update(command.id, {
         title,
         categoryId: command.categoryId,
         priority: this.resolveUpdatePriority(priority, existingTask),
         dueDate: this.resolveUpdateDueDate(dueDate, existingTask),
         reminderAt: this.resolveUpdateReminderAt(reminderAt, existingTask),
       });
+      await this.syncAfterTaskMutation(updated);
+      return updated;
     } catch (error) {
       if (error instanceof Error && (error.message === CATEGORY_ERROR_CODE.NOT_FOUND || error.message === 'task-not-found')) {
         throw new Error(error.message);
@@ -101,12 +109,15 @@ export class TaskService {
     }
   }
 
-  setCompleted(id: string, completed: boolean): Promise<Task> {
-    return this.repository.setCompleted(id, completed);
+  async setCompleted(id: string, completed: boolean): Promise<Task> {
+    const updated = await this.repository.setCompleted(id, completed);
+    await this.syncAfterTaskMutation(updated);
+    return updated;
   }
 
-  delete(id: string): Promise<void> {
-    return this.repository.delete(id);
+  async delete(id: string): Promise<void> {
+    await this.repository.delete(id);
+    await this.syncAfterTaskDeletion(id);
   }
 
   private toRepositoryFilter(filter: TaskFilter): TaskListFilter | undefined {
@@ -194,5 +205,33 @@ export class TaskService {
     }
 
     return reminderAt;
+  }
+
+  private async syncAfterTaskMutation(task: Task): Promise<void> {
+    try {
+      await this.notificationService.syncTaskReminder(task);
+      await this.syncDailySummaryIfEnabled();
+    } catch (error) {
+      console.error('Task notification sync failed.', error);
+    }
+  }
+
+  private async syncAfterTaskDeletion(taskId: string): Promise<void> {
+    try {
+      await this.notificationService.cancelTaskReminder(taskId);
+      await this.syncDailySummaryIfEnabled();
+    } catch (error) {
+      console.error('Task notification cancellation failed.', error);
+    }
+  }
+
+  private async syncDailySummaryIfEnabled(): Promise<void> {
+    const settings = await this.appSettingsService.getDailySummarySettings();
+    if (!settings.enabled) {
+      return;
+    }
+
+    const tasks = await this.repository.list();
+    await this.notificationService.syncDailySummary(settings, tasks);
   }
 }
