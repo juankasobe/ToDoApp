@@ -37,6 +37,9 @@ export interface GeminiInteractionsClient {
         system_instruction?: string;
         input: string;
         store?: boolean;
+        generation_config?: {
+          thinking_level?: 'minimal' | 'low' | 'medium' | 'high' | 'xhigh';
+        };
         response_format?: {
           type: 'text';
           mime_type: 'application/json';
@@ -46,6 +49,9 @@ export interface GeminiInteractionsClient {
       options?: {
         timeout_ms?: number;
         signal?: AbortSignal;
+        fetchOptions?: {
+          signal?: AbortSignal;
+        };
       },
     ): Promise<GeminiInteractionResult>;
   };
@@ -154,6 +160,9 @@ export class GeminiAiProvider extends AiProviderPort {
         system_instruction: request.systemInstruction,
         input: request.input,
         store: false,
+        generation_config: {
+          thinking_level: 'low',
+        },
         response_format: {
           type: 'text',
           mime_type: 'application/json',
@@ -192,6 +201,9 @@ export class GeminiAiProvider extends AiProviderPort {
         system_instruction: 'Reply with JSON {"ok": true} and nothing else.',
         input: 'Connection check',
         store: false,
+        generation_config: {
+          thinking_level: 'minimal',
+        },
         response_format: {
           type: 'text',
           mime_type: 'application/json',
@@ -230,6 +242,9 @@ export class GeminiAiProvider extends AiProviderPort {
         client.interactions.create(params, {
           timeout_ms: timeoutMs,
           signal: controller.signal,
+          fetchOptions: {
+            signal: controller.signal,
+          },
         }),
         timeoutPromise,
       ]);

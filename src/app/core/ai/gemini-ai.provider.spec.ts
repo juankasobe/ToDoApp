@@ -83,13 +83,29 @@ describe('GeminiAiProvider', () => {
         system_instruction: 'Extract task JSON',
         input: 'Buy coffee tomorrow',
         store: false,
+        generation_config: {
+          thinking_level: 'low',
+        },
         response_format: {
           type: 'text',
           mime_type: 'application/json',
           schema: { type: 'object' },
         },
       },
-      jasmine.objectContaining({ timeout_ms: 15000 }),
+      jasmine.objectContaining({ timeout_ms: 45000 }),
+    );
+  });
+
+  it('uses minimal thinking level and 45s timeout for testConnection', async () => {
+    await provider.testConnection('gemini-3.8-flash');
+
+    expect(createSpy).toHaveBeenCalledWith(
+      jasmine.objectContaining({
+        model: 'gemini-3.8-flash',
+        store: false,
+        generation_config: { thinking_level: 'minimal' },
+      }),
+      jasmine.objectContaining({ timeout_ms: 45000 }),
     );
   });
 

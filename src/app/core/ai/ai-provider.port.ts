@@ -52,7 +52,7 @@ export interface AiRequestGuardrails {
 export const DEFAULT_AI_GUARDRAILS: AiRequestGuardrails = {
   maxTaskItems: 25,
   maxPayloadBytes: 16384,
-  timeoutMs: 15000,
+  timeoutMs: 45000,
 };
 
 export interface AiAssistRequest {
