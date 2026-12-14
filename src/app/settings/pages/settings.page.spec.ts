@@ -204,4 +204,16 @@ describe('SettingsPage', () => {
     expect(appSettingsService.saveDailySummarySettings).not.toHaveBeenCalled();
     expect(page.notificationErrorMessage).toContain('Notification permission was not granted');
   });
+
+  it('constrains settings shell and cards to viewport width to avoid horizontal overflow', () => {
+    const fixture = TestBed.createComponent(SettingsPage);
+    fixture.detectChanges();
+
+    const styles = Array.from(document.head.querySelectorAll('style'))
+      .map((style) => style.textContent ?? '')
+      .find((text) => text.includes('.settings-shell')) ?? '';
+
+    expect(styles).toContain('minmax(0, 1fr)');
+    expect(styles).toContain('min-width: 0');
+  });
 });
