@@ -51,6 +51,10 @@ export class CategoryService {
     this.categoryChanges.next();
   }
 
+  notifyCategoriesChanged(): void {
+    this.categoryChanges.next();
+  }
+
   async getMenuFilters(): Promise<MenuFilter[]> {
     const categories = await this.repository.list();
 

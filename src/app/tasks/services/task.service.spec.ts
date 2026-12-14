@@ -1,6 +1,8 @@
 import { TestBed } from '@angular/core/testing';
 
 import { TaskRepository } from '../../core/data-access/task.repository';
+import { NotificationService } from '../../core/notifications/notification.service';
+import { AppSettingsService } from '../../core/settings/app-settings.service';
 import { CATEGORY_ERROR_CODE } from '../../categories/models/category-error';
 import { TaskService } from './task.service';
 
@@ -11,12 +13,30 @@ const createTask = (priority: 'low' | 'medium' | 'high' = 'medium') => ({
 
 describe('TaskService', () => {
   let repository: jasmine.SpyObj<TaskRepository>;
+  let notificationService: jasmine.SpyObj<NotificationService>;
+  let appSettingsService: jasmine.SpyObj<AppSettingsService>;
   let service: TaskService;
 
   beforeEach(() => {
     repository = jasmine.createSpyObj<TaskRepository>('TaskRepository', ['list', 'create', 'getById', 'update', 'setCompleted', 'delete']);
+    notificationService = jasmine.createSpyObj<NotificationService>('NotificationService', [
+      'syncTaskReminder',
+      'cancelTaskReminder',
+      'syncDailySummary',
+    ]);
+    appSettingsService = jasmine.createSpyObj<AppSettingsService>('AppSettingsService', ['getDailySummarySettings']);
+    notificationService.syncTaskReminder.and.resolveTo();
+    notificationService.cancelTaskReminder.and.resolveTo();
+    notificationService.syncDailySummary.and.resolveTo();
+    appSettingsService.getDailySummarySettings.and.resolveTo({ enabled: false, time: '09:00' });
+
     TestBed.configureTestingModule({
-      providers: [TaskService, { provide: TaskRepository, useValue: repository }],
+      providers: [
+        TaskService,
+        { provide: TaskRepository, useValue: repository },
+        { provide: NotificationService, useValue: notificationService },
+        { provide: AppSettingsService, useValue: appSettingsService },
+      ],
     });
     service = TestBed.inject(TaskService);
   });
@@ -27,7 +47,7 @@ describe('TaskService', () => {
     const task = await service.create({ title: '  Buy milk  ', categoryId: null });
 
     expect(task.title).toBe('Buy milk');
-    expect(repository.create).toHaveBeenCalledWith({ title: 'Buy milk', categoryId: null, priority: 'medium', dueDate: null });
+    expect(repository.create).toHaveBeenCalledWith({ title: 'Buy milk', categoryId: null, priority: 'medium', dueDate: null, reminderAt: null });
   });
 
   it('retains selected low and high priorities during creation', async () => {
@@ -36,8 +56,8 @@ describe('TaskService', () => {
     await service.create({ title: 'Buy milk', categoryId: null, priority: 'low' });
     await service.create({ title: 'Plan workout', categoryId: null, priority: 'high' });
 
-    expect(repository.create).toHaveBeenCalledWith({ title: 'Buy milk', categoryId: null, priority: 'low', dueDate: null });
-    expect(repository.create).toHaveBeenCalledWith({ title: 'Plan workout', categoryId: null, priority: 'high', dueDate: null });
+    expect(repository.create).toHaveBeenCalledWith({ title: 'Buy milk', categoryId: null, priority: 'low', dueDate: null, reminderAt: null });
+    expect(repository.create).toHaveBeenCalledWith({ title: 'Plan workout', categoryId: null, priority: 'high', dueDate: null, reminderAt: null });
   });
 
   it('passes a valid due date during creation', async () => {
@@ -50,6 +70,7 @@ describe('TaskService', () => {
       categoryId: null,
       priority: 'medium',
       dueDate: '2026-07-15',
+      reminderAt: null,
     });
   });
 
@@ -119,7 +140,7 @@ describe('TaskService', () => {
     const task = await service.update({ id: 'task-1', title: '  Buy oat milk  ', categoryId: 'errands', priority: 'medium' });
 
     expect(task.completed).toBeTrue();
-    expect(repository.update).toHaveBeenCalledWith('task-1', { title: 'Buy oat milk', categoryId: 'errands', priority: 'medium', dueDate: null });
+    expect(repository.update).toHaveBeenCalledWith('task-1', { title: 'Buy oat milk', categoryId: 'errands', priority: 'medium', dueDate: null, reminderAt: null });
   });
 
   it('preserves a stored low or high priority when an unrelated update omits priority', async () => {
@@ -135,8 +156,8 @@ describe('TaskService', () => {
     await service.update({ id: 'low-task', title: 'Buy oat milk', categoryId: 'errands' });
     await service.update({ id: 'high-task', title: 'Plan workout', categoryId: null });
 
-    expect(repository.update).toHaveBeenCalledWith('low-task', { title: 'Buy oat milk', categoryId: 'errands', priority: 'low', dueDate: null });
-    expect(repository.update).toHaveBeenCalledWith('high-task', { title: 'Plan workout', categoryId: null, priority: 'high', dueDate: null });
+    expect(repository.update).toHaveBeenCalledWith('low-task', { title: 'Buy oat milk', categoryId: 'errands', priority: 'low', dueDate: null, reminderAt: null });
+    expect(repository.update).toHaveBeenCalledWith('high-task', { title: 'Plan workout', categoryId: null, priority: 'high', dueDate: null, reminderAt: null });
   });
 
   it('preserves the stored due date when an edit omits it', async () => {
@@ -150,6 +171,7 @@ describe('TaskService', () => {
       categoryId: null,
       priority: 'high',
       dueDate: '2026-07-15',
+      reminderAt: null,
     });
   });
 
@@ -165,12 +187,14 @@ describe('TaskService', () => {
       categoryId: null,
       priority: 'medium',
       dueDate: null,
+      reminderAt: null,
     });
     expect(repository.update).toHaveBeenCalledWith('task-2', {
       title: 'Plan workout',
       categoryId: null,
       priority: 'medium',
       dueDate: null,
+      reminderAt: null,
     });
   });
 
@@ -189,7 +213,7 @@ describe('TaskService', () => {
     const task = await service.update({ id: 'task-1', title: 'Inbox item', categoryId: null, priority: 'medium' });
 
     expect(task.categoryId).toBeNull();
-    expect(repository.update).toHaveBeenCalledWith('task-1', { title: 'Inbox item', categoryId: null, priority: 'medium', dueDate: null });
+    expect(repository.update).toHaveBeenCalledWith('task-1', { title: 'Inbox item', categoryId: null, priority: 'medium', dueDate: null, reminderAt: null });
   });
 
   it('rejects whitespace-only update titles before calling the repository', async () => {
@@ -245,5 +269,52 @@ describe('TaskService', () => {
     await service.delete('task-1');
 
     expect(repository.delete).toHaveBeenCalledWith('task-1');
+  });
+
+  it('validates, preserves, and clears reminderAt timestamps', async () => {
+    await expectAsync(service.create({ title: 'Buy milk', categoryId: null, reminderAt: '2026-12-14T24:00' }))
+      .toBeRejectedWithError('invalid-reminder-at');
+    await expectAsync(service.update({ id: 'task-1', title: 'Buy milk', categoryId: null, reminderAt: 'bad' }))
+      .toBeRejectedWithError('invalid-reminder-at');
+
+    repository.create.and.resolveTo({ ...createTask(), reminderAt: '2026-12-20T09:00' });
+    await service.create({ title: 'Buy milk', categoryId: null, reminderAt: '2026-12-20T09:00' });
+    expect(repository.create).toHaveBeenCalledWith({
+      title: 'Buy milk',
+      categoryId: null,
+      priority: 'medium',
+      dueDate: null,
+      reminderAt: '2026-12-20T09:00',
+    });
+
+    repository.getById.and.resolveTo({ ...createTask(), reminderAt: '2026-12-20T09:00' });
+    repository.update.and.resolveTo({ ...createTask(), reminderAt: '2026-12-20T09:00' });
+    await service.update({ id: 'task-1', title: 'Buy milk', categoryId: null });
+    expect(repository.update).toHaveBeenCalledWith('task-1', {
+      title: 'Buy milk',
+      categoryId: null,
+      priority: 'medium',
+      dueDate: null,
+      reminderAt: '2026-12-20T09:00',
+    });
+  });
+
+  it('syncs task notifications best-effort on create, complete, and delete without breaking mutations if sync fails', async () => {
+    const created = { ...createTask(), reminderAt: '2026-12-20T09:00' };
+    repository.create.and.resolveTo(created);
+    repository.setCompleted.and.resolveTo({ ...created, completed: true });
+    repository.list.and.resolveTo([]);
+    appSettingsService.getDailySummarySettings.and.resolveTo({ enabled: true, time: '09:00' });
+
+    await service.create({ title: 'Buy milk', categoryId: null, reminderAt: '2026-12-20T09:00' });
+    expect(notificationService.syncTaskReminder).toHaveBeenCalledWith(created);
+    expect(notificationService.syncDailySummary).toHaveBeenCalled();
+
+    spyOn(console, 'error');
+    notificationService.syncTaskReminder.and.rejectWith(new Error('notif-failed'));
+    await expectAsync(service.setCompleted('task-1', true)).toBeResolved();
+
+    await service.delete('task-1');
+    expect(notificationService.cancelTaskReminder).toHaveBeenCalledWith('task-1');
   });
 });

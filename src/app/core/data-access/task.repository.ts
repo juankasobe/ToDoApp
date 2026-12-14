@@ -9,6 +9,7 @@ export type CreateTaskInput = {
   categoryId: string | null;
   priority: TaskPriority;
   dueDate?: string | null;
+  reminderAt?: string | null;
 };
 
 export type UpdateTaskInput = {
@@ -16,6 +17,7 @@ export type UpdateTaskInput = {
   categoryId: string | null;
   priority: TaskPriority;
   dueDate?: string | null;
+  reminderAt?: string | null;
 };
 
 export abstract class TaskRepository {

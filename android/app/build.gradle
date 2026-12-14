@@ -1,5 +1,30 @@
 apply plugin: 'com.android.application'
 
+def loadPropertiesFile = { File propsFile ->
+    def props = new Properties()
+    if (propsFile.exists()) {
+        propsFile.withInputStream { stream ->
+            props.load(stream)
+        }
+    }
+    return props
+}
+
+def versionProps = loadPropertiesFile(rootProject.file('version.properties'))
+def resolvedVersionCodeRaw = (project.findProperty('donedayVersionCode') ?: System.getenv('DONEDAY_VERSION_CODE') ?: versionProps.getProperty('VERSION_CODE') ?: '1').toString().trim()
+def resolvedVersionCode = resolvedVersionCodeRaw.isInteger() ? resolvedVersionCodeRaw.toInteger() : 1
+def resolvedVersionName = (project.findProperty('donedayVersionName') ?: System.getenv('DONEDAY_VERSION_NAME') ?: versionProps.getProperty('VERSION_NAME') ?: '1.0.0').toString().trim()
+if (!resolvedVersionName) {
+    resolvedVersionName = '1.0.0'
+}
+
+def keystoreProps = loadPropertiesFile(rootProject.file('keystore.properties'))
+def releaseStoreFilePath = (keystoreProps.getProperty('storeFile') ?: System.getenv('DONEDAY_STORE_FILE') ?: '').toString().trim()
+def releaseStorePassword = (keystoreProps.getProperty('storePassword') ?: System.getenv('DONEDAY_STORE_PASSWORD') ?: '').toString().trim()
+def releaseKeyAlias = (keystoreProps.getProperty('keyAlias') ?: System.getenv('DONEDAY_KEY_ALIAS') ?: '').toString().trim()
+def releaseKeyPassword = (keystoreProps.getProperty('keyPassword') ?: System.getenv('DONEDAY_KEY_PASSWORD') ?: '').toString().trim()
+def hasReleaseSigning = [releaseStoreFilePath, releaseStorePassword, releaseKeyAlias, releaseKeyPassword].every { it }
+
 android {
     namespace = "com.personaltodo.app"
     compileSdk = rootProject.ext.compileSdkVersion
@@ -7,8 +32,8 @@ android {
         applicationId "com.personaltodo.app"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode 1
-        versionName "1.0"
+        versionCode resolvedVersionCode
+        versionName resolvedVersionName
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
              // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.
@@ -16,11 +41,40 @@ android {
             ignoreAssetsPattern = '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
         }
     }
+    if (hasReleaseSigning) {
+        signingConfigs {
+            release {
+                storeFile file(releaseStoreFilePath)
+                storePassword releaseStorePassword
+                keyAlias releaseKeyAlias
+                keyPassword releaseKeyPassword
+            }
+        }
+    }
     buildTypes {
         release {
+            if (hasReleaseSigning) {
+                signingConfig signingConfigs.release
+            }
             minifyEnabled false
             proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'
         }
+    }
+}
+
+gradle.taskGraph.whenReady { taskGraph ->
+    def requiresReleaseSigning = taskGraph.allTasks.any { task ->
+        task.name in ['assembleRelease', 'bundleRelease', 'packageRelease', 'packageReleaseBundle']
+    }
+    if (requiresReleaseSigning && !hasReleaseSigning) {
+        throw new GradleException(
+            'Release signing is not configured. Configure android/keystore.properties or DONEDAY_* signing env vars. See docs/android-updates.md.'
+        )
+    }
+    if (requiresReleaseSigning && !file(releaseStoreFilePath).exists()) {
+        throw new GradleException(
+            "Release keystore file not found at '${releaseStoreFilePath}'. See docs/android-updates.md."
+        )
     }
 }
 

@@ -16,7 +16,7 @@ export class SQLiteTaskRepository implements TaskRepository {
     const db = await this.sqliteService.getDatabase();
     const where = this.buildWhere(filter);
     const result = await db.query(
-      `SELECT id, title, completed, category_id, created_at, priority, due_date
+      `SELECT id, title, completed, category_id, created_at, priority, due_date, reminder_at
        FROM tasks${where.clause}
        ORDER BY created_at DESC`,
       where.values,
@@ -40,12 +40,13 @@ export class SQLiteTaskRepository implements TaskRepository {
       createdAt: new Date().toISOString(),
       priority: input.priority,
       dueDate: input.dueDate ?? null,
+      reminderAt: input.reminderAt ?? null,
     };
 
     await db.run(
-      `INSERT INTO tasks (id, title, completed, category_id, created_at, priority, due_date)
-       VALUES (?, ?, ?, ?, ?, ?, ?)`,
-      [task.id, task.title, SQLITE_FALSE, task.categoryId, task.createdAt, task.priority, task.dueDate],
+      `INSERT INTO tasks (id, title, completed, category_id, created_at, priority, due_date, reminder_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+      [task.id, task.title, SQLITE_FALSE, task.categoryId, task.createdAt, task.priority, task.dueDate, task.reminderAt],
     );
 
     return task;
@@ -54,7 +55,7 @@ export class SQLiteTaskRepository implements TaskRepository {
   async getById(id: string): Promise<Task> {
     const db = await this.sqliteService.getDatabase();
     const result = await db.query(
-      'SELECT id, title, completed, category_id, created_at, priority, due_date FROM tasks WHERE id = ?',
+      'SELECT id, title, completed, category_id, created_at, priority, due_date, reminder_at FROM tasks WHERE id = ?',
       [id],
     );
     const task = result.values?.[0];
@@ -74,14 +75,22 @@ export class SQLiteTaskRepository implements TaskRepository {
     }
 
     const updatesDueDate = Object.prototype.hasOwnProperty.call(input, 'dueDate');
-    const statement = updatesDueDate
-      ? 'UPDATE tasks SET title = ?, category_id = ?, priority = ?, due_date = ? WHERE id = ?'
-      : 'UPDATE tasks SET title = ?, category_id = ?, priority = ? WHERE id = ?';
-    const values = updatesDueDate
-      ? [input.title, input.categoryId, input.priority, input.dueDate ?? null, id]
-      : [input.title, input.categoryId, input.priority, id];
+    const updatesReminderAt = Object.prototype.hasOwnProperty.call(input, 'reminderAt');
+    const assignments = ['title = ?', 'category_id = ?', 'priority = ?'];
+    const values: unknown[] = [input.title, input.categoryId, input.priority];
 
-    await db.run(statement, values);
+    if (updatesDueDate) {
+      assignments.push('due_date = ?');
+      values.push(input.dueDate ?? null);
+    }
+
+    if (updatesReminderAt) {
+      assignments.push('reminder_at = ?');
+      values.push(input.reminderAt ?? null);
+    }
+
+    values.push(id);
+    await db.run(`UPDATE tasks SET ${assignments.join(', ')} WHERE id = ?`, values);
 
     return this.getById(id);
   }
@@ -90,7 +99,7 @@ export class SQLiteTaskRepository implements TaskRepository {
     const db = await this.sqliteService.getDatabase();
     await db.run('UPDATE tasks SET completed = ? WHERE id = ?', [completed ? SQLITE_TRUE : SQLITE_FALSE, id]);
     const result = await db.query(
-      'SELECT id, title, completed, category_id, created_at, priority, due_date FROM tasks WHERE id = ?',
+      'SELECT id, title, completed, category_id, created_at, priority, due_date, reminder_at FROM tasks WHERE id = ?',
       [id],
     );
     const task = result.values?.[0];

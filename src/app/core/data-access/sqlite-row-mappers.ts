@@ -15,6 +15,7 @@ export function mapTaskRow(row: SqliteRow): Task {
     createdAt: String(row['created_at']),
     priority: isTaskPriority(priority) ? priority : DEFAULT_TASK_PRIORITY,
     dueDate: row['due_date'] === null || row['due_date'] === undefined ? null : String(row['due_date']),
+    reminderAt: row['reminder_at'] === null || row['reminder_at'] === undefined ? null : String(row['reminder_at']),
   };
 }
 

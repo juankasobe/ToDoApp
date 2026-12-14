@@ -1,0 +1,99 @@
+<ion-header class="settings-header">
+  <ion-toolbar>
+    <ion-buttons slot="start">
+      <ion-menu-button aria-label="Open menu"></ion-menu-button>
+    </ion-buttons>
+    <ion-title>Settings</ion-title>
+  </ion-toolbar>
+</ion-header>
+
+<ion-content class="ion-padding settings-content">
+  <main class="settings-shell">
+    <section class="settings-card" aria-labelledby="backup-section-title">
+      <h2 id="backup-section-title">Backup &amp; Restore</h2>
+      <p class="settings-description">
+        Export your local categories and tasks as a JSON file, or restore from a previous DoneDay backup.
+      </p>
+
+      <div class="settings-actions">
+        <ion-button expand="block" [disabled]="isExporting || isRestoring" (click)="exportBackup()">
+          Export Backup (JSON)
+        </ion-button>
+
+        <label class="settings-file-picker">
+          <span>Import Backup (JSON)</span>
+          <input
+            id="backup-file-input"
+            type="file"
+            accept="application/json,.json"
+            [disabled]="isRestoring"
+            (change)="onBackupFileSelected($event)" />
+        </label>
+      </div>
+
+      <section class="settings-feedback">
+        <ion-note color="danger" role="alert" aria-live="assertive" *ngIf="errorMessage">
+          {{ errorMessage }}
+        </ion-note>
+        <p class="settings-status" role="status" aria-live="polite" *ngIf="statusMessage">
+          {{ statusMessage }}
+        </p>
+      </section>
+
+      <section class="settings-confirm" *ngIf="pendingRestoreSummary as summary" aria-labelledby="restore-confirm-title">
+        <h3 id="restore-confirm-title">Confirm Backup Restore</h3>
+        <p>
+          This will replace all existing local tasks and categories with
+          {{ summary.categoriesCount }} categories and {{ summary.tasksCount }} tasks
+          from backup exported at {{ summary.exportedAt }}. This action cannot be undone.
+        </p>
+        <div class="settings-confirm-actions">
+          <ion-button color="danger" expand="block" [disabled]="isRestoring" (click)="confirmRestore()">
+            Confirm Replace
+          </ion-button>
+          <ion-button fill="clear" expand="block" [disabled]="isRestoring" (click)="cancelRestore()">
+            Cancel
+          </ion-button>
+        </div>
+      </section>
+    </section>
+
+    <section class="settings-card" aria-labelledby="notifications-section-title">
+      <h2 id="notifications-section-title">Daily Summary Notifications</h2>
+      <p class="settings-description">
+        Receive a local daily summary reminder for tasks due today and overdue tasks.
+      </p>
+
+      <ion-item class="settings-row">
+        <ion-label>Enable daily summary</ion-label>
+        <ion-toggle
+          id="daily-summary-toggle"
+          slot="end"
+          [(ngModel)]="dailySummaryEnabled"
+          aria-label="Enable daily summary notifications">
+        </ion-toggle>
+      </ion-item>
+
+      <label class="settings-file-picker" for="daily-summary-time">
+        <span>Summary time</span>
+        <input
+          id="daily-summary-time"
+          type="time"
+          [(ngModel)]="dailySummaryTime" />
+      </label>
+
+      <ion-button expand="block" [disabled]="isSavingNotifications" (click)="saveNotificationSettings()">
+        Save Notification Settings
+      </ion-button>
+
+      <section class="settings-feedback">
+        <ion-note color="danger" role="alert" aria-live="assertive" *ngIf="notificationErrorMessage">
+          {{ notificationErrorMessage }}
+        </ion-note>
+        <p class="settings-status" role="status" aria-live="polite" *ngIf="notificationStatusMessage">
+          {{ notificationStatusMessage }}
+        </p>
+      </section>
+    </section>
+  </main>
+</ion-content>

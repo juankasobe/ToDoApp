@@ -4,10 +4,13 @@ import { ActivatedRoute } from '@angular/router';
 import { Category } from '../../categories/models/category.model';
 import { CategoryService } from '../../categories/services/category.service';
 import { Task } from '../models/task.model';
+import { DueDateFilter, TaskFilterStateService } from '../services/task-filter-state.service';
 import { TaskFilter, TaskService } from '../services/task.service';
+import { TaskSection, TaskSectionKey, groupAndSortTasks } from '../utils/task-grouping';
+
+export type { DueDateFilter } from '../services/task-filter-state.service';
 
 type RouteFilterKind = 'all' | 'uncategorized' | 'category';
-export type DueDateFilter = 'all' | 'overdue' | 'today' | 'upcoming' | 'none';
 
 export interface ProgressSummary {
   total: number;
@@ -18,6 +21,7 @@ export interface ProgressSummary {
 
 export interface TaskListPresentation {
   displayedTasks: Task[];
+  sections: TaskSection[];
   progressSummary: ProgressSummary;
   isAllTasksRoute: boolean;
   isFilteredEmptyState: boolean;
@@ -34,7 +38,11 @@ export class TaskListPage {
   categories: Category[] = [];
   pageTitle = 'All Tasks';
   errorMessage = '';
-  dueDateFilter: DueDateFilter = 'all';
+  isCompletedExpanded = false;
+
+  readonly selectPopoverOptions = {
+    cssClass: 'doneday-select-popover',
+  };
 
   readonly dueDateFilterOptions: ReadonlyArray<{ value: DueDateFilter; label: string }> = [
     { value: 'all', label: 'All' },
@@ -46,13 +54,18 @@ export class TaskListPage {
 
   private readonly taskService = inject(TaskService);
   private readonly categoryService = inject(CategoryService);
+  private readonly filterState = inject(TaskFilterStateService);
   private readonly route = inject(ActivatedRoute);
 
-  get displayedTasks(): Task[] {
-    if (!this.isAllTasksRoute()) {
-      return this.tasks;
-    }
+  get dueDateFilter(): DueDateFilter {
+    return this.filterState.getDueDateFilter();
+  }
 
+  set dueDateFilter(value: DueDateFilter) {
+    this.filterState.setDueDateFilter(value);
+  }
+
+  get displayedTasks(): Task[] {
     const today = this.localToday();
 
     return this.tasks.filter((task) => {
@@ -89,10 +102,23 @@ export class TaskListPage {
 
     return {
       displayedTasks,
+      sections: groupAndSortTasks(displayedTasks, this.localToday()),
       progressSummary: this.createProgressSummary(displayedTasks),
       isAllTasksRoute: this.isAllTasksRoute(),
       isFilteredEmptyState: this.tasks.length > 0 && displayedTasks.length === 0,
     };
+  }
+
+  toggleCompletedSection(): void {
+    this.isCompletedExpanded = !this.isCompletedExpanded;
+  }
+
+  trackBySectionKey(_index: number, section: TaskSection): TaskSectionKey {
+    return section.key;
+  }
+
+  trackByTaskId(_index: number, task: Task): string {
+    return task.id;
   }
 
   async ionViewWillEnter(): Promise<void> {
@@ -153,6 +179,10 @@ export class TaskListPage {
 
   getDueDateLabel(task: Task): string | null {
     return task.dueDate ? `Due: ${task.dueDate}` : null;
+  }
+
+  getReminderLabel(task: Task): string | null {
+    return task.reminderAt ? `Reminder: ${task.reminderAt.replace('T', ' ')}` : null;
   }
 
   isTaskOverdue(task: Task): boolean {

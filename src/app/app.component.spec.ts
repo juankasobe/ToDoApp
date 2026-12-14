@@ -7,6 +7,9 @@ import { Subject } from 'rxjs';
 
 import { AppComponent } from './app.component';
 import { CategoryService } from './categories/services/category.service';
+import { TaskRepository } from './core/data-access/task.repository';
+import { NotificationService } from './core/notifications/notification.service';
+import { AppSettingsService } from './core/settings/app-settings.service';
 import { SQLiteService } from './core/storage/sqlite.service';
 
 @Component({ standalone: false, template: '' })
@@ -15,6 +18,9 @@ class RouteStubComponent {}
 describe('AppComponent', () => {
   let categoryService: jasmine.SpyObj<CategoryService>;
   let sqliteService: jasmine.SpyObj<SQLiteService>;
+  let taskRepository: jasmine.SpyObj<TaskRepository>;
+  let appSettingsService: jasmine.SpyObj<AppSettingsService>;
+  let notificationService: jasmine.SpyObj<NotificationService>;
   let consoleErrorSpy: jasmine.Spy<typeof console.error>;
   let categoryChanges: Subject<void>;
 
@@ -23,6 +29,12 @@ describe('AppComponent', () => {
     categoryChanges = new Subject<void>();
     Object.defineProperty(categoryService, 'categoryChanges$', { value: categoryChanges.asObservable() });
     sqliteService = jasmine.createSpyObj<SQLiteService>('SQLiteService', ['initialize']);
+    taskRepository = jasmine.createSpyObj<TaskRepository>('TaskRepository', ['list']);
+    appSettingsService = jasmine.createSpyObj<AppSettingsService>('AppSettingsService', ['getDailySummarySettings']);
+    notificationService = jasmine.createSpyObj<NotificationService>('NotificationService', ['resyncAll']);
+    taskRepository.list.and.resolveTo([]);
+    appSettingsService.getDailySummarySettings.and.resolveTo({ enabled: false, time: '09:00' });
+    notificationService.resyncAll.and.resolveTo();
     consoleErrorSpy = spyOn(console, 'error');
     sqliteService.initialize.and.callFake(() => Promise.resolve({} as never));
     categoryService.getMenuFilters.and.resolveTo([
@@ -40,12 +52,16 @@ describe('AppComponent', () => {
           { path: 'tasks/category/:categoryId', component: RouteStubComponent },
           { path: 'tasks/new', component: RouteStubComponent },
           { path: 'categories', component: RouteStubComponent },
+          { path: 'settings', component: RouteStubComponent },
         ]),
       ],
       providers: [
         { provide: Platform, useValue: { ready: () => Promise.resolve() } },
         { provide: SQLiteService, useValue: sqliteService },
         { provide: CategoryService, useValue: categoryService },
+        { provide: TaskRepository, useValue: taskRepository },
+        { provide: AppSettingsService, useValue: appSettingsService },
+        { provide: NotificationService, useValue: notificationService },
       ],
       schemas: [CUSTOM_ELEMENTS_SCHEMA],
     }).compileComponents();
@@ -101,6 +117,12 @@ describe('AppComponent', () => {
 
     expect(menuItemByLabel(fixture, 'Categories').classList).toContain('menu-link--active');
     expect(menuItemByLabel(fixture, 'New Task').classList).not.toContain('menu-link--active');
+    expect(menuItemByLabel(fixture, 'Settings').classList).not.toContain('menu-link--active');
+
+    await renderMenuAt(fixture, router, '/settings');
+
+    expect(menuItemByLabel(fixture, 'Settings').classList).toContain('menu-link--active');
+    expect(menuItemByLabel(fixture, 'Categories').classList).not.toContain('menu-link--active');
   });
 
   it('keeps dynamic category destinations and activates only the matching category route', async () => {
@@ -166,7 +188,7 @@ describe('AppComponent', () => {
     expect(decoration.getAttribute('aria-hidden')).toBe('true');
     expect(decoration.querySelectorAll('a, button, input, [tabindex]').length).toBe(0);
     expect(componentStyleRules().join('\n')).toContain('pointer-events: none');
-    expect(menuLinks.length).toBe(5);
+    expect(menuLinks.length).toBe(6);
     expect(componentStyleRules().join('\n')).toContain('z-index: 1');
   });
 
@@ -203,7 +225,7 @@ describe('AppComponent', () => {
 
     const compiledResponsiveStyles = compiledResponsiveMenuStyles();
 
-    expect(fixture.nativeElement.querySelectorAll('ion-item.menu-link').length).toBe(5);
+    expect(fixture.nativeElement.querySelectorAll('ion-item.menu-link').length).toBe(6);
     expect(compiledResponsiveStyles).toContain('@media (max-width: 20rem)');
     expect(compiledResponsiveStyles).toContain('--width: 100vw');
     expect(compiledResponsiveStyles).toContain('@media (prefers-reduced-motion: reduce)');

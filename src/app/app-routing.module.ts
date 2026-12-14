@@ -2,6 +2,7 @@ import { NgModule } from '@angular/core';
 import { PreloadAllModules, RouterModule, Routes } from '@angular/router';
 
 import { CategoryManagePage } from './categories/pages/category-manage.page';
+import { SettingsPage } from './settings/pages/settings.page';
 import { TaskCreatePage } from './tasks/pages/task-create.page';
 import { TaskListPage } from './tasks/pages/task-list.page';
 
@@ -37,6 +38,10 @@ export const appRoutes: Routes = [
   {
     path: 'categories',
     component: CategoryManagePage,
+  },
+  {
+    path: 'settings',
+    component: SettingsPage,
   },
 ];
 

@@ -4,8 +4,14 @@ import {
   CapacitorSQLite,
   SQLiteConnection,
   SQLiteDBConnection,
+  capSQLiteSet,
 } from '@capacitor-community/sqlite';
 import { DEFAULT_TASK_PRIORITY_SQL, TASK_PRIORITY_SQL_VALUES } from '../../tasks/models/task.model';
+
+export interface SQLiteBatchStatement {
+  statement: string;
+  values?: unknown[];
+}
 
 const DATABASE_NAME = 'personal_to_do';
 const DATABASE_VERSION = 1;
@@ -45,6 +51,20 @@ export class SQLiteService {
     await this.applySchema(db);
   }
 
+  async runAtomicBatch(statements: ReadonlyArray<SQLiteBatchStatement>): Promise<void> {
+    if (statements.length === 0) {
+      return;
+    }
+
+    const db = await this.getDatabase();
+    const set: capSQLiteSet[] = statements.map(({ statement, values }) => ({
+      statement,
+      values: values ? [...values] : [],
+    }));
+
+    await db.executeSet(set, true);
+  }
+
   private async applySchema(db: SQLiteDBConnection): Promise<void> {
 
     await db.execute('PRAGMA foreign_keys = ON;');
@@ -63,7 +83,13 @@ export class SQLiteService {
         created_at TEXT NOT NULL,
         priority TEXT NOT NULL DEFAULT ${DEFAULT_TASK_PRIORITY_SQL} CHECK (priority IN (${TASK_PRIORITY_SQL_VALUES})),
         due_date TEXT NULL,
+        reminder_at TEXT NULL,
         FOREIGN KEY (category_id) REFERENCES categories(id)
+      );
+
+      CREATE TABLE IF NOT EXISTS app_settings (
+        key TEXT PRIMARY KEY NOT NULL,
+        value TEXT NOT NULL
       );
 
       CREATE INDEX IF NOT EXISTS idx_tasks_category_id ON tasks(category_id);
@@ -72,6 +98,7 @@ export class SQLiteService {
     const columns = await db.query('PRAGMA table_info(tasks)');
     const hasPriority = columns.values?.some((column) => column['name'] === 'priority');
     const hasDueDate = columns.values?.some((column) => column['name'] === 'due_date');
+    const hasReminderAt = columns.values?.some((column) => column['name'] === 'reminder_at');
 
     if (!hasPriority) {
       await db.execute(`ALTER TABLE tasks ADD COLUMN priority TEXT NOT NULL DEFAULT ${DEFAULT_TASK_PRIORITY_SQL}`);
@@ -79,6 +106,10 @@ export class SQLiteService {
 
     if (!hasDueDate) {
       await db.execute('ALTER TABLE tasks ADD COLUMN due_date TEXT NULL');
+    }
+
+    if (!hasReminderAt) {
+      await db.execute('ALTER TABLE tasks ADD COLUMN reminder_at TEXT NULL');
     }
 
     await db.execute(`UPDATE tasks

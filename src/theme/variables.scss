@@ -1,2 +1,31 @@
-// For information on how to create your own theme, please refer to:
+// DoneDay Design Tokens & Ionic Theme Overrides
 // https://ionicframework.com/docs/theming/
+
+:root {
+  --doneday-bg-canvas: #0b1020;
+  --doneday-bg-surface: rgba(33, 24, 63, 0.94);
+  --doneday-bg-surface-elevated: rgba(43, 29, 75, 0.96);
+  --doneday-bg-popover: #1b1334;
+  --doneday-border: rgba(201, 192, 217, 0.28);
+  --doneday-ink: #f8f4ff;
+  --doneday-muted: #c9c0d9;
+  --doneday-pink: #f3a6db;
+  --doneday-amber: #ffd58a;
+  --doneday-focus: #9ed9ff;
+  --doneday-toolbar-bg: linear-gradient(120deg, #090d1c 0%, #16234a 58%, #291c4c 100%);
+
+  --ion-background-color: var(--doneday-bg-canvas);
+  --ion-text-color: var(--doneday-ink);
+  --ion-item-background: var(--doneday-bg-surface-elevated);
+  --ion-card-background: var(--doneday-bg-surface);
+  --ion-toolbar-background: #121833;
+  --ion-toolbar-color: var(--doneday-ink);
+  --ion-border-color: var(--doneday-border);
+
+  --ion-color-primary: #6f43ae;
+  --ion-color-primary-rgb: 111, 67, 174;
+  --ion-color-primary-contrast: #f8f3ff;
+  --ion-color-primary-contrast-rgb: 248, 243, 255;
+  --ion-color-primary-shade: #623b99;
+  --ion-color-primary-tint: #7d56b6;
+}

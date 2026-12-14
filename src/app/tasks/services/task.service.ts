@@ -1,8 +1,17 @@
 import { Injectable, inject } from '@angular/core';
 
-import { DEFAULT_TASK_PRIORITY, isTaskDueDate, isTaskPriority, Task, TaskPriority } from '../models/task.model';
+import {
+  DEFAULT_TASK_PRIORITY,
+  isTaskDueDate,
+  isTaskPriority,
+  isTaskReminderAt,
+  Task,
+  TaskPriority,
+} from '../models/task.model';
 import { CATEGORY_ERROR_CODE } from '../../categories/models/category-error';
 import { TaskListFilter, TaskRepository } from '../../core/data-access/task.repository';
+import { NotificationService } from '../../core/notifications/notification.service';
+import { AppSettingsService } from '../../core/settings/app-settings.service';
 
 export type TaskFilter =
   | { kind: 'all' }
@@ -14,6 +23,7 @@ export type CreateTaskCommand = {
   categoryId: string | null;
   priority?: TaskPriority;
   dueDate?: string | null;
+  reminderAt?: string | null;
 };
 
 export type UpdateTaskCommand = {
@@ -22,11 +32,14 @@ export type UpdateTaskCommand = {
   categoryId: string | null;
   priority?: TaskPriority;
   dueDate?: string | null;
+  reminderAt?: string | null;
 };
 
 @Injectable({ providedIn: 'root' })
 export class TaskService {
   private readonly repository = inject(TaskRepository);
+  private readonly notificationService = inject(NotificationService);
+  private readonly appSettingsService = inject(AppSettingsService);
 
   async list(filter: TaskFilter = { kind: 'all' }): Promise<Task[]> {
     const repositoryFilter = this.toRepositoryFilter(filter);
@@ -41,12 +54,15 @@ export class TaskService {
     }
 
     try {
-      return await this.repository.create({
+      const created = await this.repository.create({
         title,
         categoryId: command.categoryId,
         priority: this.resolvePriority(command.priority),
         dueDate: this.normalizeDueDate(command.dueDate),
+        reminderAt: this.normalizeReminderAt(command.reminderAt),
       });
+      await this.syncAfterTaskMutation(created);
+      return created;
     } catch (error) {
       if (error instanceof Error && error.message === CATEGORY_ERROR_CODE.NOT_FOUND) {
         throw new Error(CATEGORY_ERROR_CODE.NOT_FOUND);
@@ -70,16 +86,20 @@ export class TaskService {
     try {
       const priority = command.priority === undefined ? undefined : this.resolvePriority(command.priority);
       const dueDate = command.dueDate === undefined ? undefined : this.normalizeDueDate(command.dueDate);
-      const existingTask = priority === undefined || dueDate === undefined
+      const reminderAt = command.reminderAt === undefined ? undefined : this.normalizeReminderAt(command.reminderAt);
+      const existingTask = priority === undefined || dueDate === undefined || reminderAt === undefined
         ? await this.repository.getById(command.id)
         : null;
 
-      return await this.repository.update(command.id, {
+      const updated = await this.repository.update(command.id, {
         title,
         categoryId: command.categoryId,
         priority: this.resolveUpdatePriority(priority, existingTask),
         dueDate: this.resolveUpdateDueDate(dueDate, existingTask),
+        reminderAt: this.resolveUpdateReminderAt(reminderAt, existingTask),
       });
+      await this.syncAfterTaskMutation(updated);
+      return updated;
     } catch (error) {
       if (error instanceof Error && (error.message === CATEGORY_ERROR_CODE.NOT_FOUND || error.message === 'task-not-found')) {
         throw new Error(error.message);
@@ -89,12 +109,15 @@ export class TaskService {
     }
   }
 
-  setCompleted(id: string, completed: boolean): Promise<Task> {
-    return this.repository.setCompleted(id, completed);
+  async setCompleted(id: string, completed: boolean): Promise<Task> {
+    const updated = await this.repository.setCompleted(id, completed);
+    await this.syncAfterTaskMutation(updated);
+    return updated;
   }
 
-  delete(id: string): Promise<void> {
-    return this.repository.delete(id);
+  async delete(id: string): Promise<void> {
+    await this.repository.delete(id);
+    await this.syncAfterTaskDeletion(id);
   }
 
   private toRepositoryFilter(filter: TaskFilter): TaskListFilter | undefined {
@@ -145,6 +168,21 @@ export class TaskService {
     return this.normalizeDueDate(dueDate);
   }
 
+  private resolveUpdateReminderAt(
+    reminderAt: string | null | undefined,
+    existingTask: Task | null,
+  ): string | null {
+    if (reminderAt === undefined) {
+      if (!existingTask) {
+        throw new Error('task-not-found');
+      }
+
+      return existingTask.reminderAt ?? null;
+    }
+
+    return this.normalizeReminderAt(reminderAt);
+  }
+
   private normalizeDueDate(dueDate: string | null | undefined): string | null {
     if (dueDate === undefined || dueDate === null || dueDate === '') {
       return null;
@@ -155,5 +193,45 @@ export class TaskService {
     }
 
     return dueDate;
+  }
+
+  private normalizeReminderAt(reminderAt: string | null | undefined): string | null {
+    if (reminderAt === undefined || reminderAt === null || reminderAt === '') {
+      return null;
+    }
+
+    if (!isTaskReminderAt(reminderAt)) {
+      throw new Error('invalid-reminder-at');
+    }
+
+    return reminderAt;
+  }
+
+  private async syncAfterTaskMutation(task: Task): Promise<void> {
+    try {
+      await this.notificationService.syncTaskReminder(task);
+      await this.syncDailySummaryIfEnabled();
+    } catch (error) {
+      console.error('Task notification sync failed.', error);
+    }
+  }
+
+  private async syncAfterTaskDeletion(taskId: string): Promise<void> {
+    try {
+      await this.notificationService.cancelTaskReminder(taskId);
+      await this.syncDailySummaryIfEnabled();
+    } catch (error) {
+      console.error('Task notification cancellation failed.', error);
+    }
+  }
+
+  private async syncDailySummaryIfEnabled(): Promise<void> {
+    const settings = await this.appSettingsService.getDailySummarySettings();
+    if (!settings.enabled) {
+      return;
+    }
+
+    const tasks = await this.repository.list();
+    await this.notificationService.syncDailySummary(settings, tasks);
   }
 }
