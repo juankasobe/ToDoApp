@@ -223,4 +223,24 @@ describe('SQLiteService', () => {
     expect(closeConnection).toHaveBeenCalledWith('personal_to_do', false);
     expect(createConnection).toHaveBeenCalledTimes(2);
   });
+
+  it('forwards atomic batch statements to executeSet with transaction enabled', async () => {
+    const service = new SQLiteService();
+    const executeSet = jasmine.createSpy('executeSet').and.resolveTo({ changes: { changes: 2 } });
+    const database = { executeSet } as unknown as SQLiteDBConnection;
+    spyOn(service, 'getDatabase').and.resolveTo(database);
+
+    await service.runAtomicBatch([
+      { statement: 'DELETE FROM tasks' },
+      { statement: 'INSERT INTO categories (id, name, created_at) VALUES (?, ?, ?)', values: ['c1', 'Work', '2026-12-14T00:00:00.000Z'] },
+    ]);
+
+    expect(executeSet).toHaveBeenCalledWith(
+      [
+        { statement: 'DELETE FROM tasks', values: [] },
+        { statement: 'INSERT INTO categories (id, name, created_at) VALUES (?, ?, ?)', values: ['c1', 'Work', '2026-12-14T00:00:00.000Z'] },
+      ],
+      true,
+    );
+  });
 });

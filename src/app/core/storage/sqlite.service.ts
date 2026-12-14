@@ -4,8 +4,14 @@ import {
   CapacitorSQLite,
   SQLiteConnection,
   SQLiteDBConnection,
+  capSQLiteSet,
 } from '@capacitor-community/sqlite';
 import { DEFAULT_TASK_PRIORITY_SQL, TASK_PRIORITY_SQL_VALUES } from '../../tasks/models/task.model';
+
+export interface SQLiteBatchStatement {
+  statement: string;
+  values?: unknown[];
+}
 
 const DATABASE_NAME = 'personal_to_do';
 const DATABASE_VERSION = 1;
@@ -43,6 +49,20 @@ export class SQLiteService {
   async createSchema(): Promise<void> {
     const db = await this.getDatabase();
     await this.applySchema(db);
+  }
+
+  async runAtomicBatch(statements: ReadonlyArray<SQLiteBatchStatement>): Promise<void> {
+    if (statements.length === 0) {
+      return;
+    }
+
+    const db = await this.getDatabase();
+    const set: capSQLiteSet[] = statements.map(({ statement, values }) => ({
+      statement,
+      values: values ? [...values] : [],
+    }));
+
+    await db.executeSet(set, true);
   }
 
   private async applySchema(db: SQLiteDBConnection): Promise<void> {
