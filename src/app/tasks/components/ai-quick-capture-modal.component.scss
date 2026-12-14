@@ -1,0 +1,75 @@
+:host {
+  display: block;
+}
+
+.ai-modal-header ion-toolbar {
+  --background: linear-gradient(120deg, #090d1c 0%, #16234a 58%, #291c4c 100%);
+  --border-color: transparent;
+  --color: #f8f4ff;
+}
+
+.ai-modal-content {
+  --background: #0b1020;
+  --color: #f8f4ff;
+}
+
+.ai-modal-shell {
+  display: grid;
+  gap: 1rem;
+  margin: 0 auto;
+  max-width: 36rem;
+}
+
+.ai-modal-card {
+  background: rgba(33, 24, 63, 0.94);
+  border: 1px solid rgba(158, 217, 255, 0.3);
+  border-radius: 1rem;
+  display: grid;
+  gap: 0.75rem;
+  padding: 1rem;
+}
+
+.ai-modal-card h2 {
+  color: #f8f4ff;
+  font-size: 1.05rem;
+  margin: 0;
+}
+
+.ai-modal-hint {
+  color: #c9c0d9;
+  line-height: 1.4;
+  margin: 0;
+}
+
+.ai-modal-field {
+  --background: rgba(43, 29, 75, 0.96);
+  --border-color: transparent;
+  --color: #f8f4ff;
+  border: 1px solid rgba(201, 192, 217, 0.3);
+  border-radius: 0.875rem;
+}
+
+.ai-date-row {
+  align-items: center;
+  display: grid;
+  gap: 0.35rem;
+  grid-template-columns: 1fr auto;
+}
+
+.ai-modal-actions {
+  display: grid;
+  gap: 0.5rem;
+}
+
+ion-button {
+  --background: #6f43ae;
+  --border-radius: 0.875rem;
+  --color: #f8f3ff;
+  font-weight: 700;
+  min-height: 2.75rem;
+}
+
+ion-button[fill='clear'] {
+  --background: transparent;
+  --color: #f0b9e6;
+}

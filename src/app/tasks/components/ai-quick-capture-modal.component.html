@@ -1,0 +1,98 @@
+<ion-header class="ai-modal-header">
+  <ion-toolbar>
+    <ion-title>AI Quick Capture</ion-title>
+    <ion-buttons slot="end">
+      <ion-button (click)="dismiss()">Close</ion-button>
+    </ion-buttons>
+  </ion-toolbar>
+</ion-header>
+
+<ion-content class="ion-padding ai-modal-content">
+  <main class="ai-modal-shell">
+    <section class="ai-modal-card">
+      <p class="ai-modal-hint">
+        Describe a task in plain language. DoneDay proposes structured fields for you to review before saving.
+      </p>
+
+      <ion-item class="ai-modal-field">
+        <ion-label position="stacked">Task description</ion-label>
+        <ion-textarea
+          id="ai-quick-capture-input"
+          autoGrow="true"
+          rows="3"
+          placeholder="e.g. Pay rent tomorrow at 9am high priority in Home"
+          [(ngModel)]="promptText">
+        </ion-textarea>
+      </ion-item>
+
+      <ion-button expand="block" [disabled]="isGenerating || isSaving" (click)="generateDraft()">
+        {{ isGenerating ? 'Generating Draft...' : (draft ? 'Regenerate Draft' : 'Generate Draft') }}
+      </ion-button>
+    </section>
+
+    <ion-note color="danger" role="alert" aria-live="assertive" *ngIf="errorMessage">
+      {{ errorMessage }}
+    </ion-note>
+
+    <section class="ai-modal-card" *ngIf="draft" aria-label="Task preview">
+      <h2>Review Draft</h2>
+
+      <ion-item class="ai-modal-field">
+        <ion-label position="stacked">Title</ion-label>
+        <ion-input id="ai-draft-title" [(ngModel)]="draft.title"></ion-input>
+      </ion-item>
+
+      <ion-item class="ai-modal-field">
+        <ion-label position="stacked">Category</ion-label>
+        <ion-select
+          id="ai-draft-category"
+          interface="popover"
+          [interfaceOptions]="selectPopoverOptions"
+          [(ngModel)]="draft.categoryId">
+          <ion-select-option [value]="null">Uncategorized</ion-select-option>
+          <ion-select-option *ngFor="let category of categories" [value]="category.id">
+            {{ category.name }}
+          </ion-select-option>
+        </ion-select>
+      </ion-item>
+
+      <ion-item class="ai-modal-field">
+        <ion-label position="stacked">Priority</ion-label>
+        <ion-select
+          id="ai-draft-priority"
+          interface="popover"
+          [interfaceOptions]="selectPopoverOptions"
+          [(ngModel)]="draft.priority">
+          <ion-select-option *ngFor="let p of taskPriorities" [value]="p">
+            {{ p }}
+          </ion-select-option>
+        </ion-select>
+      </ion-item>
+
+      <div class="ai-date-row">
+        <ion-item class="ai-modal-field">
+          <ion-label position="stacked">Due date</ion-label>
+          <ion-input id="ai-draft-due-date" type="date" [(ngModel)]="draft.dueDate"></ion-input>
+        </ion-item>
+        <ion-button fill="clear" size="small" (click)="clearDueDate()">Clear</ion-button>
+      </div>
+
+      <div class="ai-date-row">
+        <ion-item class="ai-modal-field">
+          <ion-label position="stacked">Reminder</ion-label>
+          <ion-input id="ai-draft-reminder" type="datetime-local" [(ngModel)]="draft.reminderAt"></ion-input>
+        </ion-item>
+        <ion-button fill="clear" size="small" (click)="clearReminderAt()">Clear</ion-button>
+      </div>
+
+      <div class="ai-modal-actions">
+        <ion-button expand="block" [disabled]="isSaving || isGenerating" (click)="createTask()">
+          {{ isSaving ? 'Saving...' : 'Create Task' }}
+        </ion-button>
+        <ion-button fill="clear" expand="block" [disabled]="isSaving" (click)="dismiss()">
+          Cancel
+        </ion-button>
+      </div>
+    </section>
+  </main>
+</ion-content>

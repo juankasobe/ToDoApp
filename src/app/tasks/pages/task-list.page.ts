@@ -1,8 +1,12 @@
 import { Component, inject } from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
+import { ModalController } from '@ionic/angular';
 
 import { Category } from '../../categories/models/category.model';
 import { CategoryService } from '../../categories/services/category.service';
+import { AiAssistantService } from '../../core/ai/ai-assistant.service';
+import { AiOverdueReviewModalComponent } from '../components/ai-overdue-review-modal.component';
+import { AiQuickCaptureModalComponent } from '../components/ai-quick-capture-modal.component';
 import { Task } from '../models/task.model';
 import { DueDateFilter, TaskFilterStateService } from '../services/task-filter-state.service';
 import { TaskFilter, TaskService } from '../services/task.service';
@@ -39,6 +43,7 @@ export class TaskListPage {
   pageTitle = 'All Tasks';
   errorMessage = '';
   isCompletedExpanded = false;
+  isAiReady = false;
 
   readonly selectPopoverOptions = {
     cssClass: 'doneday-select-popover',
@@ -56,6 +61,8 @@ export class TaskListPage {
   private readonly categoryService = inject(CategoryService);
   private readonly filterState = inject(TaskFilterStateService);
   private readonly route = inject(ActivatedRoute);
+  private readonly aiAssistantService = inject(AiAssistantService, { optional: true });
+  private readonly modalController = inject(ModalController);
 
   get dueDateFilter(): DueDateFilter {
     return this.filterState.getDueDateFilter();
@@ -160,8 +167,61 @@ export class TaskListPage {
       this.tasks = tasks;
       this.categories = categories;
       this.pageTitle = this.resolveTitle(filter);
+      await this.refreshAiAvailability();
     } catch {
       this.errorMessage = 'Tasks could not be loaded. Try again.';
+    }
+  }
+
+  async openQuickCaptureModal(): Promise<void> {
+    if (!this.isAiReady) {
+      return;
+    }
+
+    const modal = await this.modalController.create({
+      component: AiQuickCaptureModalComponent,
+      componentProps: {
+        categories: this.categories,
+      },
+    });
+    await modal.present();
+    const result = await modal.onDidDismiss<{ created?: boolean }>();
+    if (result.data?.created) {
+      await this.loadTasks();
+    }
+  }
+
+  async openOverdueReviewModal(): Promise<void> {
+    if (!this.isAiReady) {
+      return;
+    }
+
+    const modal = await this.modalController.create({
+      component: AiOverdueReviewModalComponent,
+      componentProps: {
+        tasks: this.tasks,
+        categories: this.categories,
+        localToday: this.localToday(),
+      },
+    });
+    await modal.present();
+    const result = await modal.onDidDismiss<{ updatedCount?: number }>();
+    if ((result.data?.updatedCount ?? 0) > 0) {
+      await this.loadTasks();
+    }
+  }
+
+  private async refreshAiAvailability(): Promise<void> {
+    if (!this.aiAssistantService) {
+      this.isAiReady = false;
+      return;
+    }
+
+    try {
+      const availability = await this.aiAssistantService.getAvailability();
+      this.isAiReady = availability.ready;
+    } catch {
+      this.isAiReady = false;
     }
   }
 

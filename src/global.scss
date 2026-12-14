@@ -184,3 +184,26 @@ ion-alert.doneday-alert {
   line-height: 1;
   padding: 0.25rem 0.55rem;
 }
+
+.ai-section-meta {
+  align-items: center;
+  display: flex;
+  gap: 0.5rem;
+}
+
+.ai-section-button {
+  background: rgba(111, 67, 174, 0.38);
+  border: 1px solid rgba(158, 217, 255, 0.45);
+  border-radius: 999px;
+  color: var(--doneday-blue);
+  cursor: pointer;
+  font-size: 0.75rem;
+  font-weight: 700;
+  min-height: 1.75rem;
+  padding: 0.2rem 0.65rem;
+}
+
+.ai-section-button:focus-visible {
+  outline: 3px solid var(--doneday-focus);
+  outline-offset: 2px;
+}

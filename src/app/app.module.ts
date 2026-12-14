@@ -19,6 +19,8 @@ import { TaskRepository } from './core/data-access/task.repository';
 import { SQLiteService } from './core/storage/sqlite.service';
 import { AiSettingsCardComponent } from './settings/components/ai-settings-card.component';
 import { SettingsPage } from './settings/pages/settings.page';
+import { AiOverdueReviewModalComponent } from './tasks/components/ai-overdue-review-modal.component';
+import { AiQuickCaptureModalComponent } from './tasks/components/ai-quick-capture-modal.component';
 import { TaskCreatePage } from './tasks/pages/task-create.page';
 import { TaskListPage } from './tasks/pages/task-list.page';
 
@@ -30,6 +32,8 @@ import { TaskListPage } from './tasks/pages/task-list.page';
     CategoryManagePage,
     SettingsPage,
     AiSettingsCardComponent,
+    AiQuickCaptureModalComponent,
+    AiOverdueReviewModalComponent,
   ],
   imports: [BrowserModule, FormsModule, IonicModule.forRoot(), AppRoutingModule],
   providers: [

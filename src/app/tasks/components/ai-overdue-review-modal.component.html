@@ -1,0 +1,82 @@
+<ion-header class="ai-modal-header">
+  <ion-toolbar>
+    <ion-title>Review Overdue Tasks</ion-title>
+    <ion-buttons slot="end">
+      <ion-button (click)="dismiss()">Close</ion-button>
+    </ion-buttons>
+  </ion-toolbar>
+</ion-header>
+
+<ion-content class="ion-padding ai-modal-content">
+  <main class="ai-modal-shell">
+    <p class="ai-modal-hint">
+      Only due date and priority are updated. Task titles, categories, and existing reminders stay unchanged.
+    </p>
+
+    <p class="ai-truncation-note" *ngIf="truncatedContext">
+      Showing suggestions for the first 25 of {{ totalOverdueCount }} overdue tasks.
+    </p>
+
+    <section class="ai-modal-card" *ngIf="isLoading">
+      <p class="ai-modal-hint">Analyzing overdue tasks with Gemini...</p>
+    </section>
+
+    <section class="ai-modal-card" *ngIf="errorMessage">
+      <ion-note color="danger" role="alert" aria-live="assertive">
+        {{ errorMessage }}
+      </ion-note>
+      <ion-button fill="outline" expand="block" [disabled]="isLoading" (click)="loadProposals()">
+        Retry
+      </ion-button>
+    </section>
+
+    <section class="ai-proposal-list" *ngIf="!isLoading && proposals.length">
+      <article class="ai-modal-card" *ngFor="let proposal of proposals">
+        <ion-item class="ai-proposal-toggle">
+          <ion-checkbox slot="start" [(ngModel)]="proposal.accepted"></ion-checkbox>
+          <ion-label>
+            <h2>{{ proposal.task.title }}</h2>
+            <p>Current: {{ proposal.task.dueDate || 'No date' }} · {{ proposal.task.priority }}</p>
+          </ion-label>
+        </ion-item>
+
+        <p class="ai-proposal-reason">{{ proposal.reason }}</p>
+
+        <div class="ai-date-row">
+          <ion-item class="ai-modal-field">
+            <ion-label position="stacked">Suggested due date</ion-label>
+            <ion-input
+              type="date"
+              [min]="localToday"
+              [(ngModel)]="proposal.suggestedDueDate">
+            </ion-input>
+          </ion-item>
+          <ion-button fill="clear" size="small" (click)="clearSuggestedDueDate(proposal)">
+            Clear
+          </ion-button>
+        </div>
+
+        <ion-item class="ai-modal-field">
+          <ion-label position="stacked">Suggested priority</ion-label>
+          <ion-select
+            interface="popover"
+            [interfaceOptions]="selectPopoverOptions"
+            [(ngModel)]="proposal.suggestedPriority">
+            <ion-select-option *ngFor="let p of taskPriorities" [value]="p">
+              {{ p }}
+            </ion-select-option>
+          </ion-select>
+        </ion-item>
+      </article>
+    </section>
+
+    <div class="ai-modal-actions" *ngIf="!isLoading && proposals.length">
+      <ion-button expand="block" [disabled]="selectedCount === 0 || isApplying" (click)="applySelected()">
+        {{ isApplying ? 'Applying...' : 'Apply Selected (' + selectedCount + ')' }}
+      </ion-button>
+      <ion-button fill="clear" expand="block" [disabled]="isApplying" (click)="dismiss()">
+        Cancel
+      </ion-button>
+    </div>
+  </main>
+</ion-content>

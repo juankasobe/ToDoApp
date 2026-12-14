@@ -5,6 +5,9 @@
     </ion-buttons>
     <ion-title>{{ pageTitle }}</ion-title>
     <ion-buttons slot="end">
+      <ion-button *ngIf="isAiReady" class="ai-toolbar-button" (click)="openQuickCaptureModal()">
+        AI Add
+      </ion-button>
       <ion-button routerLink="/tasks/new">New</ion-button>
     </ion-buttons>
   </ion-toolbar>
@@ -72,7 +75,16 @@
         <ng-template #staticSectionHeader>
           <div class="task-section-header">
             <h3 class="task-section-title">{{ section.label }}</h3>
-            <span class="task-section-count">{{ section.tasks.length }}</span>
+            <div class="ai-section-meta">
+              <button
+                *ngIf="isAiReady && section.key === 'overdue'"
+                type="button"
+                class="ai-section-button"
+                (click)="openOverdueReviewModal()">
+                Review with AI
+              </button>
+              <span class="task-section-count">{{ section.tasks.length }}</span>
+            </div>
           </div>
         </ng-template>
 
