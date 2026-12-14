@@ -1,5 +1,6 @@
 import { Component, inject } from '@angular/core';
 
+import { BackupFileService } from '../../core/backup/backup-file.service';
 import { BACKUP_ERROR_CODE } from '../../core/backup/backup.model';
 import { BackupService } from '../../core/backup/backup.service';
 import { TaskRepository } from '../../core/data-access/task.repository';
@@ -20,6 +21,7 @@ export interface PendingRestoreSummary {
 })
 export class SettingsPage {
   private readonly backupService = inject(BackupService);
+  private readonly backupFileService = inject(BackupFileService);
   private readonly appSettingsService = inject(AppSettingsService);
   private readonly notificationService = inject(NotificationService);
   private readonly taskRepository = inject(TaskRepository);
@@ -62,9 +64,9 @@ export class SettingsPage {
     try {
       if (this.dailySummaryEnabled) {
         const permission = await this.notificationService.requestPermission();
-        if (permission === 'denied') {
+        if (permission !== 'granted' && permission !== 'unsupported') {
           this.notificationErrorMessage =
-            'Notification permission was denied. Enable notifications in Android settings.';
+            'Notification permission was not granted. Enable notifications in Android settings.';
           return;
         }
       }
@@ -101,8 +103,10 @@ export class SettingsPage {
     try {
       const json = await this.backupService.exportBackupJson();
       const filename = `doneday-backup-${this.formatLocalDate()}.json`;
-      this.downloadBackupFile(filename, json);
-      this.statusMessage = `Backup exported to ${filename}.`;
+      const mode = await this.backupFileService.exportJsonFile(filename, json);
+      this.statusMessage = mode === 'shared'
+        ? `Backup ready to save or share (${filename}).`
+        : `Backup exported to ${filename}.`;
     } catch {
       this.errorMessage = 'Could not export backup. Please try again.';
     } finally {
@@ -175,16 +179,6 @@ export class SettingsPage {
     this.clearPendingRestore();
     this.errorMessage = '';
     this.statusMessage = 'Restore cancelled. Existing data was not modified.';
-  }
-
-  protected downloadBackupFile(filename: string, content: string): void {
-    const blob = new Blob([content], { type: 'application/json' });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement('a');
-    link.href = url;
-    link.download = filename;
-    link.click();
-    URL.revokeObjectURL(url);
   }
 
   protected readFileText(file: File): Promise<string> {

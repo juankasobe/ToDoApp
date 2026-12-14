@@ -35,12 +35,14 @@ describe('NotificationService', () => {
       'requestPermissions',
       'schedule',
       'cancel',
+      'cancelAll',
     ]);
     gateway.isSupported.and.returnValue(true);
     gateway.checkPermissions.and.resolveTo({ display: 'granted' });
     gateway.requestPermissions.and.resolveTo({ display: 'granted' });
     gateway.schedule.and.resolveTo({});
     gateway.cancel.and.resolveTo();
+    gateway.cancelAll.and.resolveTo();
 
     TestBed.configureTestingModule({
       providers: [
@@ -140,10 +142,17 @@ describe('NotificationService', () => {
     expect(gateway.schedule).not.toHaveBeenCalled();
   });
 
-  it('resyncs all task reminders and the daily summary together', async () => {
+  it('clears all stale notifications before resyncing restored tasks and daily summary', async () => {
     const now = new Date(2026, 11, 14, 8, 0, 0, 0);
     await service.resyncAll([makeTask()], { enabled: true, time: '09:00' }, now);
 
+    expect(gateway.cancelAll).toHaveBeenCalledBefore(gateway.schedule);
     expect(gateway.schedule).toHaveBeenCalledTimes(2);
+
+    gateway.cancelAll.calls.reset();
+    gateway.schedule.calls.reset();
+    await service.resyncAll([], { enabled: false, time: '09:00' }, now);
+    expect(gateway.cancelAll).toHaveBeenCalledTimes(1);
+    expect(gateway.schedule).not.toHaveBeenCalled();
   });
 });

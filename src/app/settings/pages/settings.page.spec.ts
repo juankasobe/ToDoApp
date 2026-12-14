@@ -3,6 +3,7 @@ import { TestBed } from '@angular/core/testing';
 import { FormsModule } from '@angular/forms';
 import { IonicModule } from '@ionic/angular';
 
+import { BackupFileService } from '../../core/backup/backup-file.service';
 import { BACKUP_ERROR_CODE } from '../../core/backup/backup.model';
 import { BackupService } from '../../core/backup/backup.service';
 import { TaskRepository } from '../../core/data-access/task.repository';
@@ -12,6 +13,7 @@ import { SettingsPage } from './settings.page';
 
 describe('SettingsPage', () => {
   let backupService: jasmine.SpyObj<BackupService>;
+  let backupFileService: jasmine.SpyObj<BackupFileService>;
   let appSettingsService: jasmine.SpyObj<AppSettingsService>;
   let notificationService: jasmine.SpyObj<NotificationService>;
   let taskRepository: jasmine.SpyObj<TaskRepository>;
@@ -22,6 +24,8 @@ describe('SettingsPage', () => {
       'parseBackup',
       'restoreFromJson',
     ]);
+    backupFileService = jasmine.createSpyObj<BackupFileService>('BackupFileService', ['exportJsonFile']);
+    backupFileService.exportJsonFile.and.resolveTo('downloaded');
     appSettingsService = jasmine.createSpyObj<AppSettingsService>('AppSettingsService', [
       'getDailySummarySettings',
       'saveDailySummarySettings',
@@ -43,6 +47,7 @@ describe('SettingsPage', () => {
       imports: [FormsModule, IonicModule.forRoot()],
       providers: [
         { provide: BackupService, useValue: backupService },
+        { provide: BackupFileService, useValue: backupFileService },
         { provide: AppSettingsService, useValue: appSettingsService },
         { provide: NotificationService, useValue: notificationService },
         { provide: TaskRepository, useValue: taskRepository },
@@ -51,27 +56,28 @@ describe('SettingsPage', () => {
     });
   });
 
-  it('exports backup JSON with a dated filename and shows status feedback', async () => {
+  it('exports backup JSON with a dated filename and shows status feedback for web and native share', async () => {
     backupService.exportBackupJson.and.resolveTo('{"schemaVersion":1}');
     const fixture = TestBed.createComponent(SettingsPage);
     const page = fixture.componentInstance;
-    const downloadSpy = spyOn(
-      page as unknown as { downloadBackupFile: (filename: string, content: string) => void },
-      'downloadBackupFile',
-    );
     spyOn(page as unknown as { formatLocalDate: () => string }, 'formatLocalDate').and.returnValue('2026-12-14');
 
     await page.exportBackup();
     fixture.detectChanges();
 
-    expect(downloadSpy).toHaveBeenCalledWith('doneday-backup-2026-12-14.json', '{"schemaVersion":1}');
+    expect(backupFileService.exportJsonFile).toHaveBeenCalledWith('doneday-backup-2026-12-14.json', '{"schemaVersion":1}');
     expect(page.errorMessage).toBe('');
     expect(page.statusMessage).toContain('doneday-backup-2026-12-14.json');
     expect(fixture.nativeElement.querySelector('[role="status"]').textContent).toContain('doneday-backup-2026-12-14.json');
+
+    backupFileService.exportJsonFile.and.resolveTo('shared');
+    await page.exportBackup();
+    expect(page.statusMessage).toBe('Backup ready to save or share (doneday-backup-2026-12-14.json).');
   });
 
   it('shows an accessible alert if exporting backup fails', async () => {
-    backupService.exportBackupJson.and.rejectWith(new Error('sqlite-failed'));
+    backupService.exportBackupJson.and.resolveTo('{"schemaVersion":1}');
+    backupFileService.exportJsonFile.and.rejectWith(new Error('share-failed'));
     const fixture = TestBed.createComponent(SettingsPage);
     const page = fixture.componentInstance;
 
@@ -179,16 +185,23 @@ describe('SettingsPage', () => {
     expect(page.notificationStatusMessage).toBe('Daily summary enabled for 07:45.');
   });
 
-  it('shows an error without saving if notification permission is denied', async () => {
-    notificationService.requestPermission.and.resolveTo('denied');
+  it('shows an error without saving if notification permission is denied or dismissed', async () => {
     const fixture = TestBed.createComponent(SettingsPage);
     const page = fixture.componentInstance;
 
+    notificationService.requestPermission.and.resolveTo('denied');
     page.dailySummaryEnabled = true;
     page.dailySummaryTime = '09:00';
     await page.saveNotificationSettings();
 
     expect(appSettingsService.saveDailySummarySettings).not.toHaveBeenCalled();
-    expect(page.notificationErrorMessage).toContain('Notification permission was denied');
+    expect(page.notificationErrorMessage).toContain('Notification permission was not granted');
+
+    page.notificationErrorMessage = '';
+    notificationService.requestPermission.and.resolveTo('prompt');
+    await page.saveNotificationSettings();
+
+    expect(appSettingsService.saveDailySummarySettings).not.toHaveBeenCalled();
+    expect(page.notificationErrorMessage).toContain('Notification permission was not granted');
   });
 });

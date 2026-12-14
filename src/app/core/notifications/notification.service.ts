@@ -13,6 +13,7 @@ export interface LocalNotificationsGateway {
   requestPermissions(): Promise<{ display: string }>;
   schedule(options: ScheduleOptions): Promise<unknown>;
   cancel(ids: number[]): Promise<void>;
+  cancelAll(): Promise<void>;
 }
 
 export const LOCAL_NOTIFICATIONS_GATEWAY = new InjectionToken<LocalNotificationsGateway>(
@@ -33,6 +34,7 @@ export const LOCAL_NOTIFICATIONS_GATEWAY = new InjectionToken<LocalNotifications
           notifications: ids.map((id) => ({ id })),
         });
       },
+      cancelAll: () => LocalNotifications.cancelAll(),
     }),
   },
 );
@@ -196,6 +198,12 @@ export class NotificationService {
     settings: DailySummarySettings,
     now = new Date(),
   ): Promise<void> {
+    if (!this.gateway.isSupported()) {
+      return;
+    }
+
+    await this.gateway.cancelAll();
+
     for (const task of tasks) {
       await this.syncTaskReminder(task, now);
     }
