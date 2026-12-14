@@ -3,6 +3,7 @@ import {
   AI_SECURITY_ERROR_CODE,
   assertAiConsent,
   buildGuardedAiRequest,
+  sanitizeAiErrorMessage,
   sanitizeAiTaskContext,
 } from './ai-security.guard';
 
@@ -106,5 +107,34 @@ describe('AI BYOK security guards', () => {
     expect(request.instruction).toBe('Rank my tasks by urgency');
     expect(request.contextTasks.length).toBe(1);
     expect(request.consent).toEqual(validConsent);
+  });
+
+  it('validates extraContextText for secret leaks and payload caps and redacts error strings', () => {
+    expect(() =>
+      buildGuardedAiRequest({
+        scope: 'quick_capture',
+        instruction: 'Remind me tomorrow',
+        tasks: [],
+        categoryNames,
+        consent: validConsent,
+        extraContextText: ['Work', 'AIzaSyA123456789012345678901'],
+      }),
+    ).toThrowError(AI_SECURITY_ERROR_CODE.SECRET_LEAK_DETECTED);
+
+    expect(() =>
+      buildGuardedAiRequest({
+        scope: 'quick_capture',
+        instruction: 'Buy tea',
+        tasks: [],
+        categoryNames,
+        consent: validConsent,
+        extraContextText: ['Long category name exceeding small test payload cap'],
+        guardrails: { maxTaskItems: 25, maxPayloadBytes: 50, timeoutMs: 15000 },
+      }),
+    ).toThrowError(AI_SECURITY_ERROR_CODE.PAYLOAD_TOO_LARGE);
+
+    expect(
+      sanitizeAiErrorMessage('Request failed with Bearer abc.def.ghi and AIzaSyA123456789012345678901'),
+    ).toBe('Request failed with Bearer [REDACTED] and [REDACTED]');
   });
 });

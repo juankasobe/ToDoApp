@@ -8,6 +8,10 @@ import { IonicModule, IonicRouteStrategy } from '@ionic/angular';
 import { AppComponent } from './app.component';
 import { AppRoutingModule } from './app-routing.module';
 import { CategoryManagePage } from './categories/pages/category-manage.page';
+import { AiProviderPort } from './core/ai/ai-provider.port';
+import { CapacitorSecretStoreService } from './core/ai/capacitor-secret-store.service';
+import { GeminiAiProvider } from './core/ai/gemini-ai.provider';
+import { SecretStorePort } from './core/ai/secret-store.port';
 import { SQLiteCategoryRepository } from './core/data-access/sqlite-category.repository';
 import { SQLiteTaskRepository } from './core/data-access/sqlite-task.repository';
 import { CategoryRepository } from './core/data-access/category.repository';
@@ -24,6 +28,8 @@ import { TaskListPage } from './tasks/pages/task-list.page';
     SQLiteService,
     { provide: TaskRepository, useClass: SQLiteTaskRepository },
     { provide: CategoryRepository, useClass: SQLiteCategoryRepository },
+    { provide: SecretStorePort, useClass: CapacitorSecretStoreService },
+    { provide: AiProviderPort, useClass: GeminiAiProvider },
     { provide: RouteReuseStrategy, useClass: IonicRouteStrategy },
   ],
   bootstrap: [AppComponent],

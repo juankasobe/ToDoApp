@@ -4,6 +4,7 @@ import { SQLiteService } from '../storage/sqlite.service';
 import {
   APP_SETTING_KEY,
   AppSettingsService,
+  DEFAULT_AI_SETTINGS,
   DEFAULT_DAILY_SUMMARY_SETTINGS,
 } from './app-settings.service';
 
@@ -66,5 +67,72 @@ describe('AppSettingsService', () => {
         values: [APP_SETTING_KEY.DAILY_SUMMARY_TIME, '07:30'],
       },
     ]);
+  });
+
+  it('returns default AI settings when absent and requires consent timestamp', async () => {
+    expect(await service.getAiSettings()).toEqual(DEFAULT_AI_SETTINGS);
+
+    querySpy.and.resolveTo({
+      values: [
+        { key: APP_SETTING_KEY.AI_CONSENT_ENABLED, value: 'true' },
+        { key: APP_SETTING_KEY.AI_CONSENT_GRANTED_AT, value: '' },
+        { key: APP_SETTING_KEY.AI_MODEL, value: 'unknown-model' },
+      ],
+    });
+    expect(await service.getAiSettings()).toEqual(DEFAULT_AI_SETTINGS);
+
+    querySpy.and.resolveTo({
+      values: [
+        { key: APP_SETTING_KEY.AI_CONSENT_ENABLED, value: 'true' },
+        { key: APP_SETTING_KEY.AI_CONSENT_GRANTED_AT, value: '2026-12-14T18:00:00.000Z' },
+        { key: APP_SETTING_KEY.AI_MODEL, value: 'gemini-3.5-flash-lite' },
+      ],
+    });
+    expect(await service.getAiSettings()).toEqual({
+      consent: { enabled: true, grantedAt: '2026-12-14T18:00:00.000Z' },
+      model: 'gemini-3.5-flash-lite',
+    });
+  });
+
+  it('validates and persists non-sensitive AI settings atomically', async () => {
+    await expectAsync(
+      service.saveAiSettings({
+        consent: { enabled: true, grantedAt: '2026-12-14T18:00:00.000Z' },
+        model: 'deprecated-model' as never,
+      }),
+    ).toBeRejectedWithError('invalid-ai-model');
+
+    const saved = await service.saveAiSettings({
+      consent: { enabled: true, grantedAt: '2026-12-14T18:00:00.000Z' },
+      model: 'gemini-4-hydrogen',
+    });
+
+    expect(saved).toEqual({
+      consent: { enabled: true, grantedAt: '2026-12-14T18:00:00.000Z' },
+      model: 'gemini-4-hydrogen',
+    });
+    expect(sqliteService.runAtomicBatch).toHaveBeenCalledWith([
+      {
+        statement: 'INSERT OR REPLACE INTO app_settings (key, value) VALUES (?, ?)',
+        values: [APP_SETTING_KEY.AI_CONSENT_ENABLED, 'true'],
+      },
+      {
+        statement: 'INSERT OR REPLACE INTO app_settings (key, value) VALUES (?, ?)',
+        values: [APP_SETTING_KEY.AI_CONSENT_GRANTED_AT, '2026-12-14T18:00:00.000Z'],
+      },
+      {
+        statement: 'INSERT OR REPLACE INTO app_settings (key, value) VALUES (?, ?)',
+        values: [APP_SETTING_KEY.AI_MODEL, 'gemini-4-hydrogen'],
+      },
+    ]);
+
+    const disabled = await service.saveAiSettings({
+      consent: { enabled: false, grantedAt: '2026-12-14T18:00:00.000Z' },
+      model: 'gemini-3.5-flash-lite',
+    });
+    expect(disabled).toEqual({
+      consent: { enabled: false, grantedAt: null },
+      model: 'gemini-3.5-flash-lite',
+    });
   });
 });

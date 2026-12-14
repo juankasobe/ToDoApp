@@ -1,6 +1,34 @@
 import { TaskPriority } from '../../tasks/models/task.model';
 
-export type AiFeatureScope = 'task_breakdown' | 'daily_planning' | 'prioritization';
+export type AiFeatureScope =
+  | 'task_breakdown'
+  | 'daily_planning'
+  | 'prioritization'
+  | 'quick_capture'
+  | 'overdue_review';
+
+export const AI_MODELS = ['gemini-4-hydrogen', 'gemini-3.5-flash-lite'] as const;
+
+export type AiModelId = typeof AI_MODELS[number];
+
+export const DEFAULT_AI_MODEL: AiModelId = 'gemini-4-hydrogen';
+
+export function isAiModelId(value: unknown): value is AiModelId {
+  return typeof value === 'string' && (AI_MODELS as readonly string[]).includes(value);
+}
+
+export const AI_PROVIDER_ERROR_CODE = {
+  NOT_CONFIGURED: 'ai-not-configured',
+  OFFLINE: 'ai-offline',
+  INVALID_API_KEY: 'ai-invalid-api-key',
+  RATE_LIMITED: 'ai-rate-limited',
+  TIMEOUT: 'ai-timeout',
+  INVALID_RESPONSE: 'ai-invalid-response',
+  REQUEST_FAILED: 'ai-request-failed',
+} as const;
+
+export type AiProviderErrorCode =
+  typeof AI_PROVIDER_ERROR_CODE[keyof typeof AI_PROVIDER_ERROR_CODE];
 
 export interface AiConsentState {
   enabled: boolean;
@@ -41,11 +69,29 @@ export interface AiAssistResponse {
   truncatedContext: boolean;
 }
 
+export interface AiStructuredRequest {
+  scope: AiFeatureScope;
+  model: AiModelId;
+  systemInstruction: string;
+  input: string;
+  consent: AiConsentState;
+  guardrails?: AiRequestGuardrails;
+  responseSchema: Record<string, unknown>;
+}
+
+export interface AiStructuredResponse<T> {
+  providerId: string;
+  model: AiModelId;
+  data: T;
+}
+
 /**
- * Decoupled provider contract for future opt-in BYOK AI features.
+ * Decoupled provider contract for opt-in BYOK AI features.
  */
 export abstract class AiProviderPort {
   abstract readonly providerId: string;
   abstract isConfigured(): Promise<boolean>;
   abstract assist(request: AiAssistRequest): Promise<AiAssistResponse>;
+  abstract generateStructuredJson<T>(request: AiStructuredRequest): Promise<AiStructuredResponse<T>>;
+  abstract testConnection(model: AiModelId): Promise<void>;
 }
