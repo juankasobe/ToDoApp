@@ -11,12 +11,15 @@
     "test": "ng test",
     "test:no-focused": "node scripts/check-focused-tests.mjs",
     "test:ci": "npm run test:no-focused && ng test --configuration ci --browsers ChromeHeadless --watch=false",
+    "test:scripts": "node --test scripts/run-android-gradle.test.mjs scripts/bump-android-version.test.mjs",
     "lint": "ng lint",
     "build:ionic": "ionic build",
     "android:add": "cap add android",
     "android:sync": "cap sync android",
     "android:open": "cap open android",
-    "android:build:debug": "npm run build && npm run android:sync && node scripts/run-android-gradle.mjs assembleDebug"
+    "android:version:bump": "node scripts/bump-android-version.mjs",
+    "android:build:debug": "npm run build && npm run android:sync && node scripts/run-android-gradle.mjs assembleDebug",
+    "android:build:release": "npm run build && npm run android:sync && node scripts/run-android-gradle.mjs assembleRelease"
   },
   "private": true,
   "dependencies": {

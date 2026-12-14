@@ -27,6 +27,11 @@ log.txt
 /android/local.properties
 /android/.gradlew-lf-*
 
+# Android signing secrets
+/android/keystore.properties
+*.keystore
+*.jks
+
 # Compiled output
 /dist
 /tmp
