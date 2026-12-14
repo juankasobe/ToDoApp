@@ -1,0 +1,84 @@
+<section class="settings-card" aria-labelledby="ai-section-title">
+  <h2 id="ai-section-title">AI Assistant (BYOK Gemini)</h2>
+  <p class="settings-description">
+    Optional Bring-Your-Own-Key integration with Google Gemini. Requests run only on demand, never store conversations
+    server-side, never send internal database IDs, and never export your API key in JSON backups.
+  </p>
+
+  <ion-item class="settings-row">
+    <ion-label>Enable AI assistant</ion-label>
+    <ion-toggle
+      id="ai-consent-toggle"
+      slot="end"
+      [(ngModel)]="aiConsentEnabled"
+      aria-label="Enable AI assistant">
+    </ion-toggle>
+  </ion-item>
+
+  <ion-item class="settings-row">
+    <ion-label position="stacked">Gemini model</ion-label>
+    <ion-select
+      id="ai-model-select"
+      interface="popover"
+      [interfaceOptions]="selectPopoverOptions"
+      [(ngModel)]="selectedModel"
+      aria-label="Gemini model">
+      <ion-select-option *ngFor="let model of modelOptions" [value]="model.id">
+        {{ model.label }}
+      </ion-select-option>
+    </ion-select>
+  </ion-item>
+
+  <ion-button expand="block" [disabled]="isSavingSettings" (click)="saveAiSettings()">
+    Save AI Preferences
+  </ion-button>
+
+  <div class="ai-key-status" aria-live="polite">
+    <span class="ai-key-status-label">API key status:</span>
+    <span class="ai-key-status-badge" [class.ai-key-configured]="hasStoredKey">{{ keyStatusLabel }}</span>
+  </div>
+
+  <p class="ai-web-warning" *ngIf="!isHardwareBacked">
+    Browser runtime detected: keys saved on web use browser storage and are not hardware-backed like Android Keystore.
+  </p>
+
+  <label class="settings-file-picker" for="ai-api-key-input">
+    <span>Gemini API key (write-only)</span>
+    <input
+      id="ai-api-key-input"
+      type="password"
+      autocomplete="off"
+      placeholder="Paste new Gemini API key"
+      [(ngModel)]="apiKeyInput" />
+  </label>
+
+  <div class="settings-actions">
+    <ion-button expand="block" [disabled]="isManagingKey || isTestingConnection" (click)="saveApiKey()">
+      Save Key
+    </ion-button>
+    <ion-button
+      expand="block"
+      fill="outline"
+      [disabled]="!hasStoredKey || isManagingKey || isTestingConnection"
+      (click)="testConnection()">
+      {{ isTestingConnection ? 'Testing Connection...' : 'Test Connection' }}
+    </ion-button>
+    <ion-button
+      color="danger"
+      fill="clear"
+      expand="block"
+      [disabled]="!hasStoredKey || isManagingKey || isTestingConnection"
+      (click)="removeApiKey()">
+      Remove Key
+    </ion-button>
+  </div>
+
+  <section class="settings-feedback">
+    <ion-note color="danger" role="alert" aria-live="assertive" *ngIf="errorMessage">
+      {{ errorMessage }}
+    </ion-note>
+    <p class="settings-status" role="status" aria-live="polite" *ngIf="statusMessage">
+      {{ statusMessage }}
+    </p>
+  </section>
+</section>

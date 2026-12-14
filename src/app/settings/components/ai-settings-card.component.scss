@@ -1,0 +1,122 @@
+:host {
+  display: block;
+}
+
+.settings-card {
+  background: rgba(33, 24, 63, 0.94);
+  border: 1px solid rgba(158, 217, 255, 0.3);
+  border-radius: 1rem;
+  display: grid;
+  gap: 0.875rem;
+  padding: 1rem;
+}
+
+.settings-card h2 {
+  color: #f8f4ff;
+  margin: 0;
+}
+
+.settings-description {
+  color: #c9c0d9;
+  line-height: 1.45;
+  margin: 0;
+}
+
+.settings-row {
+  --background: rgba(43, 29, 75, 0.96);
+  --border-color: transparent;
+  --color: #f8f4ff;
+  border: 1px solid rgba(201, 192, 217, 0.3);
+  border-radius: 0.875rem;
+}
+
+.ai-key-status {
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.ai-key-status-label {
+  color: #c9c0d9;
+  font-size: 0.875rem;
+}
+
+.ai-key-status-badge {
+  background: rgba(43, 29, 75, 0.96);
+  border: 1px solid rgba(201, 192, 217, 0.35);
+  border-radius: 999px;
+  color: #f8f4ff;
+  font-size: 0.8125rem;
+  font-weight: 700;
+  padding: 0.2rem 0.625rem;
+}
+
+.ai-key-configured {
+  border-color: #9ed9ff;
+  color: #9ed9ff;
+}
+
+.ai-web-warning {
+  color: #ffd58a;
+  font-size: 0.8125rem;
+  line-height: 1.4;
+  margin: 0;
+}
+
+.settings-file-picker {
+  align-items: center;
+  background: rgba(43, 29, 75, 0.96);
+  border: 1px solid rgba(201, 192, 217, 0.3);
+  border-radius: 0.875rem;
+  color: #f8f4ff;
+  display: grid;
+  font-weight: 700;
+  gap: 0.35rem;
+  min-height: 2.75rem;
+  padding: 0.75rem 0.875rem;
+}
+
+.settings-file-picker input {
+  background: transparent;
+  border: 0;
+  color: #f8f4ff;
+  font-size: 0.875rem;
+  width: 100%;
+}
+
+.settings-actions {
+  display: grid;
+  gap: 0.625rem;
+}
+
+.settings-status {
+  color: #9ed9ff;
+  font-weight: 700;
+  margin: 0;
+}
+
+ion-button {
+  --background: #6f43ae;
+  --border-radius: 0.875rem;
+  --color: #f8f3ff;
+  font-weight: 700;
+  min-height: 2.75rem;
+}
+
+ion-button[fill='outline'] {
+  --background: transparent;
+  --border-color: rgba(158, 217, 255, 0.45);
+  --color: #9ed9ff;
+}
+
+ion-button[color='danger'][fill='clear'] {
+  --background: transparent;
+  --color: #f0b9e6;
+}
+
+:is(ion-button, input, ion-select, ion-toggle):focus-visible,
+.settings-file-picker:focus-within {
+  outline: 3px solid #ffd070;
+  outline-offset: 3px;
+}

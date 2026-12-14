@@ -17,12 +17,20 @@ import { SQLiteTaskRepository } from './core/data-access/sqlite-task.repository'
 import { CategoryRepository } from './core/data-access/category.repository';
 import { TaskRepository } from './core/data-access/task.repository';
 import { SQLiteService } from './core/storage/sqlite.service';
+import { AiSettingsCardComponent } from './settings/components/ai-settings-card.component';
 import { SettingsPage } from './settings/pages/settings.page';
 import { TaskCreatePage } from './tasks/pages/task-create.page';
 import { TaskListPage } from './tasks/pages/task-list.page';
 
 @NgModule({
-  declarations: [AppComponent, TaskListPage, TaskCreatePage, CategoryManagePage, SettingsPage],
+  declarations: [
+    AppComponent,
+    TaskListPage,
+    TaskCreatePage,
+    CategoryManagePage,
+    SettingsPage,
+    AiSettingsCardComponent,
+  ],
   imports: [BrowserModule, FormsModule, IonicModule.forRoot(), AppRoutingModule],
   providers: [
     SQLiteService,

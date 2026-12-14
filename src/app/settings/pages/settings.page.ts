@@ -1,4 +1,4 @@
-import { Component, inject } from '@angular/core';
+import { Component, ViewChild, inject } from '@angular/core';
 
 import { BackupFileService } from '../../core/backup/backup-file.service';
 import { BACKUP_ERROR_CODE } from '../../core/backup/backup.model';
@@ -6,6 +6,7 @@ import { BackupService } from '../../core/backup/backup.service';
 import { TaskRepository } from '../../core/data-access/task.repository';
 import { NotificationService } from '../../core/notifications/notification.service';
 import { AppSettingsService, DEFAULT_DAILY_SUMMARY_SETTINGS } from '../../core/settings/app-settings.service';
+import { AiSettingsCardComponent } from '../components/ai-settings-card.component';
 
 export interface PendingRestoreSummary {
   categoriesCount: number;
@@ -20,6 +21,8 @@ export interface PendingRestoreSummary {
   standalone: false,
 })
 export class SettingsPage {
+  @ViewChild('aiSettingsCard') aiSettingsCard?: AiSettingsCardComponent;
+
   private readonly backupService = inject(BackupService);
   private readonly backupFileService = inject(BackupFileService);
   private readonly appSettingsService = inject(AppSettingsService);
@@ -40,6 +43,7 @@ export class SettingsPage {
 
   async ionViewWillEnter(): Promise<void> {
     await this.loadNotificationSettings();
+    await this.aiSettingsCard?.reload();
   }
 
   async loadNotificationSettings(): Promise<void> {
@@ -167,6 +171,7 @@ export class SettingsPage {
       const summary = await this.backupService.restoreFromJson(this.pendingRestoreRawJson);
       this.clearPendingRestore();
       await this.loadNotificationSettings();
+      await this.aiSettingsCard?.reload();
       this.statusMessage = `Restored ${summary.categoriesCount} categories and ${summary.tasksCount} tasks.`;
     } catch (error) {
       this.errorMessage = this.describeBackupError(error);
