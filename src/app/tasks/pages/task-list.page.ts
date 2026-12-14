@@ -4,10 +4,12 @@ import { ActivatedRoute } from '@angular/router';
 import { Category } from '../../categories/models/category.model';
 import { CategoryService } from '../../categories/services/category.service';
 import { Task } from '../models/task.model';
+import { DueDateFilter, TaskFilterStateService } from '../services/task-filter-state.service';
 import { TaskFilter, TaskService } from '../services/task.service';
 
+export type { DueDateFilter } from '../services/task-filter-state.service';
+
 type RouteFilterKind = 'all' | 'uncategorized' | 'category';
-export type DueDateFilter = 'all' | 'overdue' | 'today' | 'upcoming' | 'none';
 
 export interface ProgressSummary {
   total: number;
@@ -34,7 +36,10 @@ export class TaskListPage {
   categories: Category[] = [];
   pageTitle = 'All Tasks';
   errorMessage = '';
-  dueDateFilter: DueDateFilter = 'all';
+
+  readonly selectPopoverOptions = {
+    cssClass: 'doneday-select-popover',
+  };
 
   readonly dueDateFilterOptions: ReadonlyArray<{ value: DueDateFilter; label: string }> = [
     { value: 'all', label: 'All' },
@@ -46,13 +51,18 @@ export class TaskListPage {
 
   private readonly taskService = inject(TaskService);
   private readonly categoryService = inject(CategoryService);
+  private readonly filterState = inject(TaskFilterStateService);
   private readonly route = inject(ActivatedRoute);
 
-  get displayedTasks(): Task[] {
-    if (!this.isAllTasksRoute()) {
-      return this.tasks;
-    }
+  get dueDateFilter(): DueDateFilter {
+    return this.filterState.getDueDateFilter();
+  }
 
+  set dueDateFilter(value: DueDateFilter) {
+    this.filterState.setDueDateFilter(value);
+  }
+
+  get displayedTasks(): Task[] {
     const today = this.localToday();
 
     return this.tasks.filter((task) => {

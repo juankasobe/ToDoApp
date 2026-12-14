@@ -19,6 +19,9 @@ export class TaskCreatePage {
   priority: TaskPriority = DEFAULT_TASK_PRIORITY;
   dueDate: string | null = null;
   readonly taskPriorities = TASK_PRIORITIES;
+  readonly selectPopoverOptions = {
+    cssClass: 'doneday-select-popover',
+  };
   categories: Category[] = [];
   errorMessage = '';
   canRetryCategoryLoad = false;

@@ -41,8 +41,13 @@
       </ion-card-content>
     </ion-card>
 
-    <ion-item class="due-date-filter" *ngIf="presentation.isAllTasksRoute">
-      <ion-select id="due-date-filter" [(ngModel)]="dueDateFilter" aria-label="Due date">
+    <ion-item class="due-date-filter">
+      <ion-select
+        id="due-date-filter"
+        interface="popover"
+        [interfaceOptions]="selectPopoverOptions"
+        [(ngModel)]="dueDateFilter"
+        aria-label="Due date">
         <ion-select-option *ngFor="let option of dueDateFilterOptions" [value]="option.value">
           {{ option.label }}
         </ion-select-option>

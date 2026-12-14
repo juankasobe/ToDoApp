@@ -124,7 +124,7 @@ describe('TaskListPage', () => {
       .toEqual(['All', 'Overdue', 'Today', 'Upcoming', 'No due date']);
   });
 
-  it('hides the due-date selector on scoped routes', async () => {
+  it('renders the due-date popover selector on scoped routes and preserves the selected filter', async () => {
     createPage({
       snapshot: {
         data: { filterKind: 'category' },
@@ -137,8 +137,16 @@ describe('TaskListPage', () => {
     await categoryComponent.ionViewWillEnter();
     categoryFixture.detectChanges();
 
+    const filterSelect = categoryFixture.nativeElement.querySelector('#due-date-filter');
     expect(categoryComponent.dueDateFilter).toBe('all');
-    expect(categoryFixture.nativeElement.querySelector('#due-date-filter')).toBeNull();
+    expect(categoryComponent.selectPopoverOptions).toEqual({ cssClass: 'doneday-select-popover' });
+    expect(filterSelect).not.toBeNull();
+    expect(filterSelect.getAttribute('interface')).toBe('popover');
+
+    categoryComponent.dueDateFilter = 'today';
+
+    const uncategorizedPage = TestBed.inject(TaskListPage);
+    expect(uncategorizedPage.dueDateFilter).toBe('today');
   });
 
   it('filters all-route tasks by the selected due-date predicate without changing newest-first order', async () => {
@@ -215,7 +223,7 @@ describe('TaskListPage', () => {
     expect(page.progressSummary).toEqual({ total: 0, completed: 0, percentage: 0, value: 0 });
   });
 
-  it('derives visible progress from every task on a scoped route regardless of the all-route due-date filter', async () => {
+  it('derives visible progress from the filtered tasks on a scoped route', async () => {
     const page = createPage({
       snapshot: {
         data: { filterKind: 'category' },
@@ -228,9 +236,11 @@ describe('TaskListPage', () => {
     ]);
 
     await page.ionViewWillEnter();
+    expect(page.progressSummary).toEqual({ total: 2, completed: 1, percentage: 50, value: 0.5 });
+
     page.dueDateFilter = 'none';
 
-    expect(page.progressSummary).toEqual({ total: 2, completed: 1, percentage: 50, value: 0.5 });
+    expect(page.progressSummary).toEqual({ total: 1, completed: 0, percentage: 0, value: 0 });
   });
 
   it('creates one deterministic presentation snapshot for the currently displayed tasks and progress', async () => {
@@ -585,7 +595,7 @@ describe('TaskListPage', () => {
     expect(page.displayedTasks).toEqual([]);
   });
 
-  it('ignores due-date filtering outside the all route so category views do not combine filters', async () => {
+  it('applies due-date filtering on category routes without losing category scoping', async () => {
     const page = createPage({
       snapshot: {
         data: { filterKind: 'category' },
@@ -606,8 +616,10 @@ describe('TaskListPage', () => {
 
     await page.ionViewWillEnter();
     page.dueDateFilter = 'overdue';
+    expect(page.displayedTasks.map((task) => task.id)).toEqual(['home-overdue']);
 
-    expect(page.displayedTasks.map((task) => task.id)).toEqual(['home-overdue', 'home-none']);
+    page.dueDateFilter = 'none';
+    expect(page.displayedTasks.map((task) => task.id)).toEqual(['home-none']);
   });
 
   it('renders due-date metadata and a filtered empty state without falling back to the global empty copy', async () => {

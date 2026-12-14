@@ -25,7 +25,12 @@
     <fieldset aria-label="Category and priority">
       <ion-item>
         <ion-label position="stacked">Category</ion-label>
-        <ion-select name="categoryId" [(ngModel)]="categoryId" placeholder="Uncategorized">
+        <ion-select
+          name="categoryId"
+          interface="popover"
+          [interfaceOptions]="selectPopoverOptions"
+          [(ngModel)]="categoryId"
+          placeholder="Uncategorized">
           <ion-select-option [value]="null">Uncategorized</ion-select-option>
           <ion-select-option *ngFor="let category of categories" [value]="category.id">
             {{ category.name }}
@@ -35,7 +40,13 @@
 
       <ion-item>
         <ion-label position="stacked">Priority</ion-label>
-        <ion-select id="priority-select" name="priority" [(ngModel)]="priority" aria-label="Priority">
+        <ion-select
+          id="priority-select"
+          name="priority"
+          interface="popover"
+          [interfaceOptions]="selectPopoverOptions"
+          [(ngModel)]="priority"
+          aria-label="Priority">
           <ion-select-option *ngFor="let priorityOption of taskPriorities" [value]="priorityOption">
             {{ priorityOption }}
           </ion-select-option>

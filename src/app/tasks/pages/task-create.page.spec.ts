@@ -603,4 +603,16 @@ describe('TaskCreatePage', () => {
     expect(page.priority).toBe('medium');
     expect(page.errorMessage).toBe('');
   });
+
+  it('uses DoneDay popover styling on category and priority selects', async () => {
+    const fixture = TestBed.createComponent(TaskCreatePage);
+    const component = fixture.componentInstance;
+    await component.ionViewWillEnter();
+    fixture.detectChanges();
+
+    const selects = Array.from<HTMLElement>(fixture.nativeElement.querySelectorAll('ion-select'));
+    expect(component.selectPopoverOptions).toEqual({ cssClass: 'doneday-select-popover' });
+    expect(selects.length).toBe(2);
+    expect(selects.every((select) => select.getAttribute('interface') === 'popover')).toBeTrue();
+  });
 });

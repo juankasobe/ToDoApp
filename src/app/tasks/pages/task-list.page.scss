@@ -1,14 +1,14 @@
 :host {
-  --task-list-ink: #f8f4ff;
-  --task-list-muted: #c9c0d9;
-  --task-list-blue-black: #0b1020;
-  --task-list-pink: #f3a6db;
-  --task-list-amber: #ffd58a;
-  --task-list-focus: #9ed9ff;
+  --task-list-ink: var(--doneday-ink, #f8f4ff);
+  --task-list-muted: var(--doneday-muted, #c9c0d9);
+  --task-list-blue-black: var(--doneday-bg-canvas, #0b1020);
+  --task-list-pink: var(--doneday-pink, #f3a6db);
+  --task-list-amber: var(--doneday-amber, #ffd58a);
+  --task-list-focus: var(--doneday-focus, #9ed9ff);
 }
 
 .task-list-header ion-toolbar {
-  --background: linear-gradient(120deg, #090d1c 0%, #16234a 58%, #291c4c 100%);
+  --background: var(--doneday-toolbar-bg, linear-gradient(120deg, #090d1c 0%, #16234a 58%, #291c4c 100%));
   --color: var(--task-list-ink);
   --min-height: 4.25rem;
 }
@@ -16,44 +16,6 @@
 .task-list-page {
   --background: var(--task-list-blue-black);
   --color: var(--task-list-ink);
-}
-
-.task-list-decoration {
-  inset: 0;
-  overflow: hidden;
-  pointer-events: none;
-  position: absolute;
-  z-index: 0;
-}
-
-.task-list-moon {
-  background: radial-gradient(circle at 34% 30%, #fff8dd, #aab8ea 58%, transparent 61%);
-  border-radius: 50%;
-  height: 15rem;
-  opacity: 0.08;
-  position: absolute;
-  right: -4.5rem;
-  top: 1rem;
-  width: 15rem;
-}
-
-.task-list-cloud {
-  background: linear-gradient(90deg, #d7d4ff, #91aee5);
-  border-radius: 999px;
-  height: 1.75rem;
-  opacity: 0.06;
-  position: absolute;
-  width: 8.5rem;
-}
-
-.task-list-cloud-primary {
-  left: -2.5rem;
-  top: 15rem;
-}
-
-.task-list-cloud-secondary {
-  bottom: 5rem;
-  right: -3rem;
 }
 
 .task-list-content {

@@ -32,6 +32,97 @@
  * https://ionicframework.com/docs/theming/dark-mode
  */
 
-/* @import "@ionic/angular/css/palettes/dark.always.css"; */
+/* @import "@ionic/angular/css/palettes/dark.system.css"; */
 /* @import "@ionic/angular/css/palettes/dark.class.css"; */
-@import "@ionic/angular/css/palettes/dark.system.css";
+@import "@ionic/angular/css/palettes/dark.always.css";
+
+/* DoneDay Global Overlay & Shared Decoration Styles */
+ion-popover.doneday-select-popover {
+  --background: var(--doneday-bg-popover);
+  --backdrop-opacity: 0.45;
+}
+
+ion-popover.doneday-select-popover::part(content) {
+  background: var(--doneday-bg-popover);
+  border: 1px solid var(--doneday-border);
+  border-radius: 0.9rem;
+  box-shadow: 0 1rem 2.5rem rgba(5, 4, 15, 0.72);
+  color: var(--doneday-ink);
+}
+
+ion-popover.doneday-select-popover ion-select-popover,
+ion-select-popover {
+  --background: var(--doneday-bg-popover);
+  background: var(--doneday-bg-popover);
+  color: var(--doneday-ink);
+}
+
+ion-popover.doneday-select-popover ion-list,
+ion-select-popover ion-list {
+  background: transparent;
+  padding: 0.25rem;
+}
+
+ion-popover.doneday-select-popover ion-item,
+ion-select-popover ion-item {
+  --background: transparent;
+  --background-hover: rgba(243, 166, 219, 0.14);
+  --background-focused: rgba(158, 217, 255, 0.16);
+  --color: var(--doneday-ink);
+  --border-color: rgba(201, 192, 217, 0.16);
+  border-radius: 0.65rem;
+}
+
+ion-popover.doneday-select-popover ion-radio,
+ion-select-popover ion-radio {
+  --color: var(--doneday-muted);
+  --color-checked: var(--doneday-pink);
+}
+
+ion-popover.doneday-select-popover ion-item:focus-within {
+  outline: 3px solid var(--doneday-focus);
+  outline-offset: -3px;
+}
+
+ion-alert.doneday-alert {
+  --background: var(--doneday-bg-popover);
+  --color: var(--doneday-ink);
+}
+
+.task-list-decoration {
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  position: absolute;
+  z-index: 0;
+}
+
+.task-list-moon {
+  background: radial-gradient(circle at 34% 30%, #fff8dd, #aab8ea 58%, transparent 61%);
+  border-radius: 50%;
+  height: 15rem;
+  opacity: 0.08;
+  position: absolute;
+  right: -4.5rem;
+  top: 1rem;
+  width: 15rem;
+}
+
+.task-list-cloud {
+  background: linear-gradient(90deg, #d7d4ff, #91aee5);
+  border-radius: 999px;
+  height: 1.75rem;
+  opacity: 0.06;
+  position: absolute;
+  width: 8.5rem;
+}
+
+.task-list-cloud-primary {
+  left: -2.5rem;
+  top: 15rem;
+}
+
+.task-list-cloud-secondary {
+  bottom: 5rem;
+  right: -3rem;
+}
