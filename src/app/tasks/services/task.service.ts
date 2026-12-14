@@ -1,6 +1,13 @@
 import { Injectable, inject } from '@angular/core';
 
-import { DEFAULT_TASK_PRIORITY, isTaskDueDate, isTaskPriority, Task, TaskPriority } from '../models/task.model';
+import {
+  DEFAULT_TASK_PRIORITY,
+  isTaskDueDate,
+  isTaskPriority,
+  isTaskReminderAt,
+  Task,
+  TaskPriority,
+} from '../models/task.model';
 import { CATEGORY_ERROR_CODE } from '../../categories/models/category-error';
 import { TaskListFilter, TaskRepository } from '../../core/data-access/task.repository';
 
@@ -14,6 +21,7 @@ export type CreateTaskCommand = {
   categoryId: string | null;
   priority?: TaskPriority;
   dueDate?: string | null;
+  reminderAt?: string | null;
 };
 
 export type UpdateTaskCommand = {
@@ -22,6 +30,7 @@ export type UpdateTaskCommand = {
   categoryId: string | null;
   priority?: TaskPriority;
   dueDate?: string | null;
+  reminderAt?: string | null;
 };
 
 @Injectable({ providedIn: 'root' })
@@ -46,6 +55,7 @@ export class TaskService {
         categoryId: command.categoryId,
         priority: this.resolvePriority(command.priority),
         dueDate: this.normalizeDueDate(command.dueDate),
+        reminderAt: this.normalizeReminderAt(command.reminderAt),
       });
     } catch (error) {
       if (error instanceof Error && error.message === CATEGORY_ERROR_CODE.NOT_FOUND) {
@@ -70,7 +80,8 @@ export class TaskService {
     try {
       const priority = command.priority === undefined ? undefined : this.resolvePriority(command.priority);
       const dueDate = command.dueDate === undefined ? undefined : this.normalizeDueDate(command.dueDate);
-      const existingTask = priority === undefined || dueDate === undefined
+      const reminderAt = command.reminderAt === undefined ? undefined : this.normalizeReminderAt(command.reminderAt);
+      const existingTask = priority === undefined || dueDate === undefined || reminderAt === undefined
         ? await this.repository.getById(command.id)
         : null;
 
@@ -79,6 +90,7 @@ export class TaskService {
         categoryId: command.categoryId,
         priority: this.resolveUpdatePriority(priority, existingTask),
         dueDate: this.resolveUpdateDueDate(dueDate, existingTask),
+        reminderAt: this.resolveUpdateReminderAt(reminderAt, existingTask),
       });
     } catch (error) {
       if (error instanceof Error && (error.message === CATEGORY_ERROR_CODE.NOT_FOUND || error.message === 'task-not-found')) {
@@ -145,6 +157,21 @@ export class TaskService {
     return this.normalizeDueDate(dueDate);
   }
 
+  private resolveUpdateReminderAt(
+    reminderAt: string | null | undefined,
+    existingTask: Task | null,
+  ): string | null {
+    if (reminderAt === undefined) {
+      if (!existingTask) {
+        throw new Error('task-not-found');
+      }
+
+      return existingTask.reminderAt ?? null;
+    }
+
+    return this.normalizeReminderAt(reminderAt);
+  }
+
   private normalizeDueDate(dueDate: string | null | undefined): string | null {
     if (dueDate === undefined || dueDate === null || dueDate === '') {
       return null;
@@ -155,5 +182,17 @@ export class TaskService {
     }
 
     return dueDate;
+  }
+
+  private normalizeReminderAt(reminderAt: string | null | undefined): string | null {
+    if (reminderAt === undefined || reminderAt === null || reminderAt === '') {
+      return null;
+    }
+
+    if (!isTaskReminderAt(reminderAt)) {
+      throw new Error('invalid-reminder-at');
+    }
+
+    return reminderAt;
   }
 }

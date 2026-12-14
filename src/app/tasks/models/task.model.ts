@@ -30,6 +30,40 @@ export function isTaskDueDate(value: unknown): value is string {
   return month >= 1 && month <= 12 && day >= 1 && day <= daysInMonth;
 }
 
+export function isTaskReminderAt(value: unknown): value is string {
+  if (typeof value !== 'string') {
+    return false;
+  }
+
+  const match = /^(\d{4}-\d{2}-\d{2})T(\d{2}):(\d{2})$/.exec(value);
+  if (!match) {
+    return false;
+  }
+
+  if (!isTaskDueDate(match[1])) {
+    return false;
+  }
+
+  const hours = Number(match[2]);
+  const minutes = Number(match[3]);
+  return hours >= 0 && hours <= 23 && minutes >= 0 && minutes <= 59;
+}
+
+export function isDailySummaryTime(value: unknown): value is string {
+  if (typeof value !== 'string') {
+    return false;
+  }
+
+  const match = /^(\d{2}):(\d{2})$/.exec(value);
+  if (!match) {
+    return false;
+  }
+
+  const hours = Number(match[1]);
+  const minutes = Number(match[2]);
+  return hours >= 0 && hours <= 23 && minutes >= 0 && minutes <= 59;
+}
+
 export interface Task {
   id: string;
   title: string;
@@ -38,4 +72,5 @@ export interface Task {
   createdAt: string;
   priority: TaskPriority;
   dueDate: string | null;
+  reminderAt?: string | null;
 }

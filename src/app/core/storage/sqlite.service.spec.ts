@@ -14,6 +14,7 @@ class SchemaDatabase {
     private readonly schemaAlreadyExists = false,
     hasPriorityColumn = false,
     hasDueDateColumn = false,
+    hasReminderAtColumn = false,
   ) {
     this.columns = ['id', 'title', 'completed', 'category_id', 'created_at'];
     if (hasPriorityColumn) {
@@ -21,6 +22,9 @@ class SchemaDatabase {
     }
     if (hasDueDateColumn) {
       this.columns.push('due_date');
+    }
+    if (hasReminderAtColumn) {
+      this.columns.push('reminder_at');
     }
   }
 
@@ -46,6 +50,11 @@ class SchemaDatabase {
     if (statement.includes('ALTER TABLE tasks ADD COLUMN due_date') && !this.columns.includes('due_date')) {
       this.columns.push('due_date');
       this.rows.forEach((row) => row['due_date'] = null);
+    }
+
+    if (statement.includes('ALTER TABLE tasks ADD COLUMN reminder_at') && !this.columns.includes('reminder_at')) {
+      this.columns.push('reminder_at');
+      this.rows.forEach((row) => row['reminder_at'] = null);
     }
 
     if (/UPDATE\s+tasks\s+SET\s+priority/.test(statement)) {
@@ -157,8 +166,8 @@ describe('SQLiteService', () => {
     await firstService.initialize();
 
     expect(legacyRows).toEqual([
-      { id: 'low-missing', title: 'Buy milk', completed: 1, category_id: 'home', created_at: '2026-07-09T20:00:00.000Z', priority: 'medium', due_date: null },
-      { id: 'second-missing', title: 'Plan workout', completed: 0, category_id: null, created_at: '2026-07-10T20:00:00.000Z', priority: 'medium', due_date: null },
+      { id: 'low-missing', title: 'Buy milk', completed: 1, category_id: 'home', created_at: '2026-07-09T20:00:00.000Z', priority: 'medium', due_date: null, reminder_at: null },
+      { id: 'second-missing', title: 'Plan workout', completed: 0, category_id: null, created_at: '2026-07-10T20:00:00.000Z', priority: 'medium', due_date: null, reminder_at: null },
     ]);
 
     const retryService = new SQLiteService();
@@ -181,8 +190,8 @@ describe('SQLiteService', () => {
     await firstService.initialize();
 
     expect(legacyRows).toEqual([
-      { id: 'dated-later', title: 'Buy milk', completed: 1, category_id: 'home', created_at: '2026-07-09T20:00:00.000Z', priority: 'low', due_date: null },
-      { id: 'undated', title: 'Plan workout', completed: 0, category_id: null, created_at: '2026-07-10T20:00:00.000Z', priority: 'high', due_date: null },
+      { id: 'dated-later', title: 'Buy milk', completed: 1, category_id: 'home', created_at: '2026-07-09T20:00:00.000Z', priority: 'low', due_date: null, reminder_at: null },
+      { id: 'undated', title: 'Plan workout', completed: 0, category_id: null, created_at: '2026-07-10T20:00:00.000Z', priority: 'high', due_date: null, reminder_at: null },
     ]);
 
     const retryService = new SQLiteService();

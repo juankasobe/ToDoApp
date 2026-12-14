@@ -48,8 +48,9 @@ describe('SQLiteTaskRepository', () => {
     expect(task.categoryId).toBeNull();
     expect(task.priority).toBe('low');
     expect(task.dueDate).toBe('2026-07-15');
+    expect(task.reminderAt).toBeNull();
     expect(db.runs[0].statement).toContain('INSERT INTO tasks');
-    expect(db.runs[0].values).toEqual([task.id, 'Buy milk', 0, null, task.createdAt, 'low', '2026-07-15']);
+    expect(db.runs[0].values).toEqual([task.id, 'Buy milk', 0, null, task.createdAt, 'low', '2026-07-15', null]);
   });
 
   it('rejects a non-null category id when the category is missing', async () => {
@@ -74,7 +75,7 @@ describe('SQLiteTaskRepository', () => {
     const tasks = await repository.list({ categoryId: 'health' });
 
     expect(tasks).toEqual([
-      { id: 'task-1', title: 'Plan workout', completed: true, categoryId: 'health', createdAt: '2026-07-09T20:00:00.000Z', priority: 'high', dueDate: '2026-07-15' },
+      { id: 'task-1', title: 'Plan workout', completed: true, categoryId: 'health', createdAt: '2026-07-09T20:00:00.000Z', priority: 'high', dueDate: '2026-07-15', reminderAt: null },
     ]);
     expect(db.queries[0].statement).toContain('WHERE category_id = ?');
     expect(db.queries[0].values).toEqual(['health']);
@@ -116,7 +117,7 @@ describe('SQLiteTaskRepository', () => {
     const tasks = await repository.list({ categoryId: null });
 
     expect(tasks).toEqual([
-      { id: 'task-2', title: 'Inbox item', completed: false, categoryId: null, createdAt: '2026-07-09T21:00:00.000Z', priority: 'medium', dueDate: null },
+      { id: 'task-2', title: 'Inbox item', completed: false, categoryId: null, createdAt: '2026-07-09T21:00:00.000Z', priority: 'medium', dueDate: null, reminderAt: null },
     ]);
     expect(db.queries[0].statement).toContain('WHERE category_id IS NULL');
     expect(db.queries[0].values).toEqual([]);
@@ -141,6 +142,7 @@ describe('SQLiteTaskRepository', () => {
       createdAt: '2026-07-09T20:00:00.000Z',
       priority: 'low',
       dueDate: null,
+      reminderAt: null,
     });
     expect(db.queries[0].statement).toContain('WHERE id = ?');
     expect(db.queries[0].values).toEqual(['task-1']);
@@ -174,6 +176,7 @@ describe('SQLiteTaskRepository', () => {
       createdAt: '2026-07-09T20:00:00.000Z',
       priority: 'high',
       dueDate: null,
+      reminderAt: null,
     });
     expect(db.runs[0].statement).toContain('UPDATE tasks');
     expect(db.runs[0].values).toEqual(['Buy oat milk', 'errands', 'high', '2026-07-20', 'task-1']);
@@ -191,7 +194,7 @@ describe('SQLiteTaskRepository', () => {
     const updated = await repository.update('task-2', { title: 'Inbox item', categoryId: null, priority: 'medium', dueDate: null });
 
     expect(updated.categoryId).toBeNull();
-    expect(db.queries[0].statement).toContain('SELECT id, title, completed, category_id, created_at, priority, due_date FROM tasks WHERE id = ?');
+    expect(db.queries[0].statement).toContain('SELECT id, title, completed, category_id, created_at, priority, due_date, reminder_at FROM tasks WHERE id = ?');
     expect(db.runs[0].values).toEqual(['Inbox item', null, 'medium', null, 'task-2']);
   });
 

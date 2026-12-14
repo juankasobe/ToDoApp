@@ -194,4 +194,49 @@ describe('SQLiteService SQL integration', () => {
     database.close();
     reopenedDatabase.close();
   });
+
+  it('migrates a pre-reminder database, creates app_settings, and round-trips reminderAt', async () => {
+    const database = new SQL.Database();
+    const connection = new SqlJsConnection(database);
+    const service = new SQLiteService();
+
+    database.run(`
+      CREATE TABLE categories (id TEXT PRIMARY KEY NOT NULL, name TEXT NOT NULL, created_at TEXT NOT NULL);
+      CREATE TABLE tasks (
+        id TEXT PRIMARY KEY NOT NULL,
+        title TEXT NOT NULL,
+        completed INTEGER NOT NULL DEFAULT 0,
+        category_id TEXT NULL,
+        created_at TEXT NOT NULL,
+        priority TEXT NOT NULL DEFAULT 'medium',
+        due_date TEXT NULL
+      );
+      INSERT INTO tasks (id, title, completed, category_id, created_at, priority, due_date) VALUES
+        ('legacy-task', 'Legacy task', 0, NULL, '2026-12-14T10:00:00.000Z', 'medium', '2026-12-20');
+    `);
+
+    await (service as never as { applySchema(db: SqlJsConnection): Promise<void> }).applySchema(connection);
+    await (service as never as { applySchema(db: SqlJsConnection): Promise<void> }).applySchema(connection);
+
+    expect((await connection.query("SELECT name FROM pragma_table_info('tasks') WHERE name = 'reminder_at'")).values).toEqual([{ name: 'reminder_at' }]);
+    expect((await connection.query("SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'app_settings'")).values).toEqual([{ name: 'app_settings' }]);
+
+    const repository = createRepository(connection);
+    expect(await repository.list()).toEqual([
+      jasmine.objectContaining({ id: 'legacy-task', reminderAt: null }),
+    ]);
+
+    const created = await repository.create({
+      title: 'Take medicine',
+      categoryId: null,
+      priority: 'high',
+      dueDate: '2026-12-20',
+      reminderAt: '2026-12-20T09:00',
+    });
+
+    expect(created.reminderAt).toBe('2026-12-20T09:00');
+    expect((await repository.getById(created.id)).reminderAt).toBe('2026-12-20T09:00');
+
+    database.close();
+  });
 });

@@ -4,6 +4,7 @@ import { CategoryService } from '../../categories/services/category.service';
 import { CategoryRepository } from '../data-access/category.repository';
 import { SQLITE_FALSE, SQLITE_TRUE } from '../data-access/sqlite-boolean';
 import { TaskRepository } from '../data-access/task.repository';
+import { APP_SETTING_KEY, AppSettingsService } from '../settings/app-settings.service';
 import { SQLiteBatchStatement, SQLiteService } from '../storage/sqlite.service';
 import {
   BACKUP_APP_ID,
@@ -19,11 +20,13 @@ export class BackupService {
   private readonly taskRepository = inject(TaskRepository);
   private readonly sqliteService = inject(SQLiteService);
   private readonly categoryService = inject(CategoryService);
+  private readonly appSettingsService = inject(AppSettingsService);
 
   async exportBackup(): Promise<BackupPayload> {
-    const [categories, tasks] = await Promise.all([
+    const [categories, tasks, dailySummary] = await Promise.all([
       this.categoryRepository.list(),
       this.taskRepository.list(),
+      this.appSettingsService.getDailySummarySettings(),
     ]);
 
     return {
@@ -43,8 +46,12 @@ export class BackupService {
         createdAt: task.createdAt,
         priority: task.priority,
         dueDate: task.dueDate,
+        reminderAt: task.reminderAt ?? null,
       })),
-      preferences: {},
+      preferences: {
+        dailySummaryEnabled: dailySummary.enabled,
+        dailySummaryTime: dailySummary.time,
+      },
     };
   }
 
@@ -59,16 +66,31 @@ export class BackupService {
 
   async restoreFromJson(rawJson: string): Promise<BackupRestoreSummary> {
     const payload = parseBackupJson(rawJson);
+    const settingStatements: SQLiteBatchStatement[] = [{ statement: 'DELETE FROM app_settings' }];
+    if (payload.preferences.dailySummaryEnabled !== undefined) {
+      settingStatements.push({
+        statement: 'INSERT INTO app_settings (key, value) VALUES (?, ?)',
+        values: [APP_SETTING_KEY.DAILY_SUMMARY_ENABLED, String(payload.preferences.dailySummaryEnabled)],
+      });
+    }
+    if (payload.preferences.dailySummaryTime !== undefined) {
+      settingStatements.push({
+        statement: 'INSERT INTO app_settings (key, value) VALUES (?, ?)',
+        values: [APP_SETTING_KEY.DAILY_SUMMARY_TIME, payload.preferences.dailySummaryTime],
+      });
+    }
+
     const statements: SQLiteBatchStatement[] = [
       { statement: 'DELETE FROM tasks' },
       { statement: 'DELETE FROM categories' },
+      ...settingStatements,
       ...payload.categories.map((category) => ({
         statement: 'INSERT INTO categories (id, name, created_at) VALUES (?, ?, ?)',
         values: [category.id, category.name, category.createdAt],
       })),
       ...payload.tasks.map((task) => ({
         statement:
-          'INSERT INTO tasks (id, title, completed, category_id, created_at, priority, due_date) VALUES (?, ?, ?, ?, ?, ?, ?)',
+          'INSERT INTO tasks (id, title, completed, category_id, created_at, priority, due_date, reminder_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
         values: [
           task.id,
           task.title,
@@ -77,6 +99,7 @@ export class BackupService {
           task.createdAt,
           task.priority,
           task.dueDate,
+          task.reminderAt ?? null,
         ],
       })),
     ];

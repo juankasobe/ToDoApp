@@ -27,7 +27,7 @@ describe('TaskService', () => {
     const task = await service.create({ title: '  Buy milk  ', categoryId: null });
 
     expect(task.title).toBe('Buy milk');
-    expect(repository.create).toHaveBeenCalledWith({ title: 'Buy milk', categoryId: null, priority: 'medium', dueDate: null });
+    expect(repository.create).toHaveBeenCalledWith({ title: 'Buy milk', categoryId: null, priority: 'medium', dueDate: null, reminderAt: null });
   });
 
   it('retains selected low and high priorities during creation', async () => {
@@ -36,8 +36,8 @@ describe('TaskService', () => {
     await service.create({ title: 'Buy milk', categoryId: null, priority: 'low' });
     await service.create({ title: 'Plan workout', categoryId: null, priority: 'high' });
 
-    expect(repository.create).toHaveBeenCalledWith({ title: 'Buy milk', categoryId: null, priority: 'low', dueDate: null });
-    expect(repository.create).toHaveBeenCalledWith({ title: 'Plan workout', categoryId: null, priority: 'high', dueDate: null });
+    expect(repository.create).toHaveBeenCalledWith({ title: 'Buy milk', categoryId: null, priority: 'low', dueDate: null, reminderAt: null });
+    expect(repository.create).toHaveBeenCalledWith({ title: 'Plan workout', categoryId: null, priority: 'high', dueDate: null, reminderAt: null });
   });
 
   it('passes a valid due date during creation', async () => {
@@ -50,6 +50,7 @@ describe('TaskService', () => {
       categoryId: null,
       priority: 'medium',
       dueDate: '2026-07-15',
+      reminderAt: null,
     });
   });
 
@@ -119,7 +120,7 @@ describe('TaskService', () => {
     const task = await service.update({ id: 'task-1', title: '  Buy oat milk  ', categoryId: 'errands', priority: 'medium' });
 
     expect(task.completed).toBeTrue();
-    expect(repository.update).toHaveBeenCalledWith('task-1', { title: 'Buy oat milk', categoryId: 'errands', priority: 'medium', dueDate: null });
+    expect(repository.update).toHaveBeenCalledWith('task-1', { title: 'Buy oat milk', categoryId: 'errands', priority: 'medium', dueDate: null, reminderAt: null });
   });
 
   it('preserves a stored low or high priority when an unrelated update omits priority', async () => {
@@ -135,8 +136,8 @@ describe('TaskService', () => {
     await service.update({ id: 'low-task', title: 'Buy oat milk', categoryId: 'errands' });
     await service.update({ id: 'high-task', title: 'Plan workout', categoryId: null });
 
-    expect(repository.update).toHaveBeenCalledWith('low-task', { title: 'Buy oat milk', categoryId: 'errands', priority: 'low', dueDate: null });
-    expect(repository.update).toHaveBeenCalledWith('high-task', { title: 'Plan workout', categoryId: null, priority: 'high', dueDate: null });
+    expect(repository.update).toHaveBeenCalledWith('low-task', { title: 'Buy oat milk', categoryId: 'errands', priority: 'low', dueDate: null, reminderAt: null });
+    expect(repository.update).toHaveBeenCalledWith('high-task', { title: 'Plan workout', categoryId: null, priority: 'high', dueDate: null, reminderAt: null });
   });
 
   it('preserves the stored due date when an edit omits it', async () => {
@@ -150,6 +151,7 @@ describe('TaskService', () => {
       categoryId: null,
       priority: 'high',
       dueDate: '2026-07-15',
+      reminderAt: null,
     });
   });
 
@@ -165,12 +167,14 @@ describe('TaskService', () => {
       categoryId: null,
       priority: 'medium',
       dueDate: null,
+      reminderAt: null,
     });
     expect(repository.update).toHaveBeenCalledWith('task-2', {
       title: 'Plan workout',
       categoryId: null,
       priority: 'medium',
       dueDate: null,
+      reminderAt: null,
     });
   });
 
@@ -189,7 +193,7 @@ describe('TaskService', () => {
     const task = await service.update({ id: 'task-1', title: 'Inbox item', categoryId: null, priority: 'medium' });
 
     expect(task.categoryId).toBeNull();
-    expect(repository.update).toHaveBeenCalledWith('task-1', { title: 'Inbox item', categoryId: null, priority: 'medium', dueDate: null });
+    expect(repository.update).toHaveBeenCalledWith('task-1', { title: 'Inbox item', categoryId: null, priority: 'medium', dueDate: null, reminderAt: null });
   });
 
   it('rejects whitespace-only update titles before calling the repository', async () => {
@@ -245,5 +249,33 @@ describe('TaskService', () => {
     await service.delete('task-1');
 
     expect(repository.delete).toHaveBeenCalledWith('task-1');
+  });
+
+  it('validates, preserves, and clears reminderAt timestamps', async () => {
+    await expectAsync(service.create({ title: 'Buy milk', categoryId: null, reminderAt: '2026-12-14T24:00' }))
+      .toBeRejectedWithError('invalid-reminder-at');
+    await expectAsync(service.update({ id: 'task-1', title: 'Buy milk', categoryId: null, reminderAt: 'bad' }))
+      .toBeRejectedWithError('invalid-reminder-at');
+
+    repository.create.and.resolveTo({ ...createTask(), reminderAt: '2026-12-20T09:00' });
+    await service.create({ title: 'Buy milk', categoryId: null, reminderAt: '2026-12-20T09:00' });
+    expect(repository.create).toHaveBeenCalledWith({
+      title: 'Buy milk',
+      categoryId: null,
+      priority: 'medium',
+      dueDate: null,
+      reminderAt: '2026-12-20T09:00',
+    });
+
+    repository.getById.and.resolveTo({ ...createTask(), reminderAt: '2026-12-20T09:00' });
+    repository.update.and.resolveTo({ ...createTask(), reminderAt: '2026-12-20T09:00' });
+    await service.update({ id: 'task-1', title: 'Buy milk', categoryId: null });
+    expect(repository.update).toHaveBeenCalledWith('task-1', {
+      title: 'Buy milk',
+      categoryId: null,
+      priority: 'medium',
+      dueDate: null,
+      reminderAt: '2026-12-20T09:00',
+    });
   });
 });

@@ -17,6 +17,7 @@ function createValidPayload(overrides: Record<string, unknown> = {}): string {
         createdAt: '2026-12-14T09:00:00.000Z',
         priority: 'high',
         dueDate: '2026-12-20',
+        reminderAt: '2026-12-20T09:00',
         unknownField: 'drop-me',
       },
       {
@@ -31,6 +32,8 @@ function createValidPayload(overrides: Record<string, unknown> = {}): string {
     ],
     preferences: {
       dueDateFilter: 'today',
+      dailySummaryEnabled: true,
+      dailySummaryTime: '08:30',
       apiKey: 'never-allow-secrets',
     },
     unexpectedTopLevelSecret: 'sk-1234',
@@ -58,6 +61,7 @@ describe('parseBackupJson', () => {
           createdAt: '2026-12-14T09:00:00.000Z',
           priority: 'high',
           dueDate: '2026-12-20',
+          reminderAt: '2026-12-20T09:00',
         },
         {
           id: 'task-2',
@@ -67,9 +71,10 @@ describe('parseBackupJson', () => {
           createdAt: '2026-12-14T09:30:00.000Z',
           priority: 'low',
           dueDate: null,
+          reminderAt: null,
         },
       ],
-      preferences: { dueDateFilter: 'today' },
+      preferences: { dueDateFilter: 'today', dailySummaryEnabled: true, dailySummaryTime: '08:30' },
     });
   });
 
@@ -206,6 +211,33 @@ describe('parseBackupJson', () => {
               dueDate: null,
             },
           ],
+        }),
+      ),
+    ).toThrowError(BACKUP_ERROR_CODE.INVALID_SCHEMA);
+
+    expect(() =>
+      parseBackupJson(
+        createValidPayload({
+          tasks: [
+            {
+              id: 't1',
+              title: 'Bad reminder',
+              completed: false,
+              categoryId: null,
+              createdAt: '2026-12-14T09:00:00.000Z',
+              priority: 'medium',
+              dueDate: null,
+              reminderAt: '2026-12-14T25:00',
+            },
+          ],
+        }),
+      ),
+    ).toThrowError(BACKUP_ERROR_CODE.INVALID_SCHEMA);
+
+    expect(() =>
+      parseBackupJson(
+        createValidPayload({
+          preferences: { dailySummaryTime: '99:00' },
         }),
       ),
     ).toThrowError(BACKUP_ERROR_CODE.INVALID_SCHEMA);

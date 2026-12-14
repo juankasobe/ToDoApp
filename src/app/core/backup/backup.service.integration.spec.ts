@@ -7,6 +7,7 @@ import { CategoryRepository } from '../data-access/category.repository';
 import { SQLiteCategoryRepository } from '../data-access/sqlite-category.repository';
 import { SQLiteTaskRepository } from '../data-access/sqlite-task.repository';
 import { TaskRepository } from '../data-access/task.repository';
+import { AppSettingsService } from '../settings/app-settings.service';
 import { SQLiteBatchStatement, SQLiteService } from '../storage/sqlite.service';
 import { BackupService } from './backup.service';
 
@@ -71,6 +72,7 @@ describe('BackupService SQLite integration', () => {
     taskRepository: TaskRepository;
     sqliteService: SQLiteService;
     categoryService: CategoryService;
+    appSettingsService: AppSettingsService;
   } {
     TestBed.resetTestingModule();
     const sqliteService = {
@@ -84,6 +86,7 @@ describe('BackupService SQLite integration', () => {
       providers: [
         BackupService,
         CategoryService,
+        AppSettingsService,
         SQLiteCategoryRepository,
         SQLiteTaskRepository,
         { provide: SQLiteService, useValue: sqliteService },
@@ -98,6 +101,7 @@ describe('BackupService SQLite integration', () => {
       taskRepository: TestBed.inject(TaskRepository),
       sqliteService,
       categoryService: TestBed.inject(CategoryService),
+      appSettingsService: TestBed.inject(AppSettingsService),
     };
   }
 
@@ -115,13 +119,15 @@ describe('BackupService SQLite integration', () => {
     const schemaService = new SQLiteService();
     await (schemaService as never as { applySchema(db: SqlJsConnection): Promise<void> }).applySchema(connection);
 
-    const { backupService, categoryRepository, taskRepository, categoryService } = setupIntegration(connection);
+    const { backupService, categoryRepository, taskRepository, categoryService, appSettingsService } = setupIntegration(connection);
+    await appSettingsService.saveDailySummarySettings({ enabled: true, time: '08:15' });
     const work = await categoryRepository.create({ name: 'Work' });
     const first = await taskRepository.create({
       title: 'Prepare release',
       categoryId: work.id,
       priority: 'high',
       dueDate: '2026-12-20',
+      reminderAt: '2026-12-20T09:00',
     });
     await taskRepository.setCompleted(first.id, true);
     const second = await taskRepository.create({
@@ -137,6 +143,7 @@ describe('BackupService SQLite integration', () => {
     await connection.executeSet([
       { statement: 'DELETE FROM tasks' },
       { statement: 'DELETE FROM categories' },
+      { statement: 'DELETE FROM app_settings' },
       { statement: "INSERT INTO categories (id, name, created_at) VALUES ('other-cat', 'Other', '2026-12-14T11:00:00.000Z')" },
       {
         statement:
@@ -154,10 +161,11 @@ describe('BackupService SQLite integration', () => {
 
     expect(summary).toEqual({ categoriesCount: 1, tasksCount: 2 });
     expect(notifications).toBe(1);
+    expect(await appSettingsService.getDailySummarySettings()).toEqual({ enabled: true, time: '08:15' });
     expect(await categoryRepository.list()).toEqual([work]);
     expect(await taskRepository.list()).toEqual([
-      jasmine.objectContaining({ id: second.id, title: 'Uncategorized task', completed: false, categoryId: null, priority: 'low', dueDate: null }),
-      jasmine.objectContaining({ id: first.id, title: 'Prepare release', completed: true, categoryId: work.id, priority: 'high', dueDate: '2026-12-20' }),
+      jasmine.objectContaining({ id: second.id, title: 'Uncategorized task', completed: false, categoryId: null, priority: 'low', dueDate: null, reminderAt: null }),
+      jasmine.objectContaining({ id: first.id, title: 'Prepare release', completed: true, categoryId: work.id, priority: 'high', dueDate: '2026-12-20', reminderAt: '2026-12-20T09:00' }),
     ]);
 
     database.close();

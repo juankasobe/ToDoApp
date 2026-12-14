@@ -34,4 +34,13 @@ describe('mapTaskRow', () => {
     expect(mapTaskRow(legacyRow).dueDate).toBeNull();
     expect(mapTaskRow(nullRow).dueDate).toBeNull();
   });
+
+  it('maps reminder_at when present and normalizes missing/null to null', () => {
+    const legacyRow = { id: 'legacy', title: 'Buy milk', completed: 0, category_id: null, created_at: '2026-07-09T20:00:00.000Z', priority: 'medium' };
+    const remindedRow = { ...legacyRow, reminder_at: '2026-12-14T09:00' };
+
+    expect(mapTaskRow(legacyRow).reminderAt).toBeNull();
+    expect(mapTaskRow({ ...legacyRow, reminder_at: null }).reminderAt).toBeNull();
+    expect(mapTaskRow(remindedRow).reminderAt).toBe('2026-12-14T09:00');
+  });
 });

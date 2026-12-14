@@ -1,0 +1,70 @@
+import { TestBed } from '@angular/core/testing';
+
+import { SQLiteService } from '../storage/sqlite.service';
+import {
+  APP_SETTING_KEY,
+  AppSettingsService,
+  DEFAULT_DAILY_SUMMARY_SETTINGS,
+} from './app-settings.service';
+
+describe('AppSettingsService', () => {
+  let service: AppSettingsService;
+  let sqliteService: jasmine.SpyObj<SQLiteService>;
+  let querySpy: jasmine.Spy;
+
+  beforeEach(() => {
+    querySpy = jasmine.createSpy('query').and.resolveTo({ values: [] });
+    sqliteService = jasmine.createSpyObj<SQLiteService>('SQLiteService', ['getDatabase', 'runAtomicBatch']);
+    sqliteService.getDatabase.and.resolveTo({ query: querySpy } as never);
+    sqliteService.runAtomicBatch.and.resolveTo();
+
+    TestBed.configureTestingModule({
+      providers: [
+        AppSettingsService,
+        { provide: SQLiteService, useValue: sqliteService },
+      ],
+    });
+    service = TestBed.inject(AppSettingsService);
+  });
+
+  it('returns default daily summary settings when app_settings has no rows', async () => {
+    expect(await service.getDailySummarySettings()).toEqual(DEFAULT_DAILY_SUMMARY_SETTINGS);
+  });
+
+  it('reads persisted daily summary settings and falls back cleanly on invalid time', async () => {
+    querySpy.and.resolveTo({
+      values: [
+        { key: APP_SETTING_KEY.DAILY_SUMMARY_ENABLED, value: 'true' },
+        { key: APP_SETTING_KEY.DAILY_SUMMARY_TIME, value: '08:45' },
+      ],
+    });
+    expect(await service.getDailySummarySettings()).toEqual({ enabled: true, time: '08:45' });
+
+    querySpy.and.resolveTo({
+      values: [
+        { key: APP_SETTING_KEY.DAILY_SUMMARY_ENABLED, value: 'false' },
+        { key: APP_SETTING_KEY.DAILY_SUMMARY_TIME, value: 'invalid' },
+      ],
+    });
+    expect(await service.getDailySummarySettings()).toEqual({ enabled: false, time: '09:00' });
+  });
+
+  it('validates and persists daily summary settings atomically', async () => {
+    await expectAsync(service.saveDailySummarySettings({ enabled: true, time: '25:00' }))
+      .toBeRejectedWithError('invalid-daily-summary-time');
+    expect(sqliteService.runAtomicBatch).not.toHaveBeenCalled();
+
+    const saved = await service.saveDailySummarySettings({ enabled: true, time: '07:30' });
+    expect(saved).toEqual({ enabled: true, time: '07:30' });
+    expect(sqliteService.runAtomicBatch).toHaveBeenCalledWith([
+      {
+        statement: 'INSERT OR REPLACE INTO app_settings (key, value) VALUES (?, ?)',
+        values: [APP_SETTING_KEY.DAILY_SUMMARY_ENABLED, 'true'],
+      },
+      {
+        statement: 'INSERT OR REPLACE INTO app_settings (key, value) VALUES (?, ?)',
+        values: [APP_SETTING_KEY.DAILY_SUMMARY_TIME, '07:30'],
+      },
+    ]);
+  });
+});

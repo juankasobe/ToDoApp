@@ -1,4 +1,11 @@
-import { DEFAULT_TASK_PRIORITY, isTaskDueDate, isTaskPriority, Task } from './task.model';
+import {
+  DEFAULT_TASK_PRIORITY,
+  isDailySummaryTime,
+  isTaskDueDate,
+  isTaskPriority,
+  isTaskReminderAt,
+  Task,
+} from './task.model';
 
 describe('Task model', () => {
   it('represents an incomplete uncategorized local task with a nullable due date and no sync fields', () => {
@@ -59,5 +66,21 @@ describe('Task model', () => {
     expect(isTaskDueDate('2026-02-31')).toBeFalse();
     expect(isTaskDueDate('2026-7-15')).toBeFalse();
     expect(isTaskDueDate('2026-07-15T00:00:00.000Z')).toBeFalse();
+  });
+
+  it('validates canonical YYYY-MM-DDTHH:mm reminder timestamps', () => {
+    expect(isTaskReminderAt('2026-12-14T09:30')).toBeTrue();
+    expect(isTaskReminderAt('2024-02-29T23:59')).toBeTrue();
+    expect(isTaskReminderAt('2026-02-29T09:00')).toBeFalse();
+    expect(isTaskReminderAt('2026-12-14T24:00')).toBeFalse();
+    expect(isTaskReminderAt('2026-12-14T09:60')).toBeFalse();
+    expect(isTaskReminderAt('2026-12-14')).toBeFalse();
+  });
+
+  it('validates canonical HH:mm daily summary times', () => {
+    expect(isDailySummaryTime('00:00')).toBeTrue();
+    expect(isDailySummaryTime('23:59')).toBeTrue();
+    expect(isDailySummaryTime('24:00')).toBeFalse();
+    expect(isDailySummaryTime('9:00')).toBeFalse();
   });
 });

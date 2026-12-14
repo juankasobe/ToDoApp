@@ -1,5 +1,11 @@
 import { Category } from '../../categories/models/category.model';
-import { Task, isTaskDueDate, isTaskPriority } from '../../tasks/models/task.model';
+import {
+  Task,
+  isDailySummaryTime,
+  isTaskDueDate,
+  isTaskPriority,
+  isTaskReminderAt,
+} from '../../tasks/models/task.model';
 
 export const BACKUP_SCHEMA_VERSION = 1;
 export const BACKUP_APP_ID = 'DoneDay';
@@ -15,6 +21,8 @@ export const BACKUP_ERROR_CODE = {
 
 export interface BackupPreferences {
   dueDateFilter?: string;
+  dailySummaryEnabled?: boolean;
+  dailySummaryTime?: string;
 }
 
 export interface BackupPayload {
@@ -129,6 +137,15 @@ function parseTasks(rawTasks: unknown, categoryIds: ReadonlySet<string>): Task[]
       throw new Error(BACKUP_ERROR_CODE.INVALID_SCHEMA);
     }
 
+    const rawReminderAt = rawTask['reminderAt'];
+    let reminderAt: string | null = null;
+    if (rawReminderAt !== undefined && rawReminderAt !== null) {
+      if (!isTaskReminderAt(rawReminderAt)) {
+        throw new Error(BACKUP_ERROR_CODE.INVALID_SCHEMA);
+      }
+      reminderAt = rawReminderAt;
+    }
+
     taskIds.add(id);
     tasks.push({
       id,
@@ -138,6 +155,7 @@ function parseTasks(rawTasks: unknown, categoryIds: ReadonlySet<string>): Task[]
       createdAt,
       priority: rawTask['priority'],
       dueDate: rawDueDate,
+      reminderAt,
     });
   }
 
@@ -160,6 +178,20 @@ function parsePreferences(rawPreferences: unknown): BackupPreferences {
       throw new Error(BACKUP_ERROR_CODE.INVALID_SCHEMA);
     }
     preferences.dueDateFilter = rawPreferences['dueDateFilter'];
+  }
+
+  if (rawPreferences['dailySummaryEnabled'] !== undefined) {
+    if (typeof rawPreferences['dailySummaryEnabled'] !== 'boolean') {
+      throw new Error(BACKUP_ERROR_CODE.INVALID_SCHEMA);
+    }
+    preferences.dailySummaryEnabled = rawPreferences['dailySummaryEnabled'];
+  }
+
+  if (rawPreferences['dailySummaryTime'] !== undefined) {
+    if (!isDailySummaryTime(rawPreferences['dailySummaryTime'])) {
+      throw new Error(BACKUP_ERROR_CODE.INVALID_SCHEMA);
+    }
+    preferences.dailySummaryTime = rawPreferences['dailySummaryTime'];
   }
 
   return preferences;

@@ -4,6 +4,7 @@ import { CategoryService } from '../../categories/services/category.service';
 import { CategoryRepository } from '../data-access/category.repository';
 import { SQLITE_FALSE, SQLITE_TRUE } from '../data-access/sqlite-boolean';
 import { TaskRepository } from '../data-access/task.repository';
+import { APP_SETTING_KEY, AppSettingsService } from '../settings/app-settings.service';
 import { SQLiteService } from '../storage/sqlite.service';
 import { BACKUP_APP_ID, BACKUP_ERROR_CODE, BACKUP_SCHEMA_VERSION } from './backup.model';
 import { BackupService } from './backup.service';
@@ -14,12 +15,15 @@ describe('BackupService', () => {
   let taskRepository: jasmine.SpyObj<TaskRepository>;
   let sqliteService: jasmine.SpyObj<SQLiteService>;
   let categoryService: jasmine.SpyObj<CategoryService>;
+  let appSettingsService: jasmine.SpyObj<AppSettingsService>;
 
   beforeEach(() => {
     categoryRepository = jasmine.createSpyObj<CategoryRepository>('CategoryRepository', ['list']);
     taskRepository = jasmine.createSpyObj<TaskRepository>('TaskRepository', ['list']);
     sqliteService = jasmine.createSpyObj<SQLiteService>('SQLiteService', ['runAtomicBatch']);
     categoryService = jasmine.createSpyObj<CategoryService>('CategoryService', ['notifyCategoriesChanged']);
+    appSettingsService = jasmine.createSpyObj<AppSettingsService>('AppSettingsService', ['getDailySummarySettings']);
+    appSettingsService.getDailySummarySettings.and.resolveTo({ enabled: true, time: '08:30' });
 
     categoryRepository.list.and.resolveTo([
       { id: 'cat-1', name: 'Work', createdAt: '2026-12-14T08:00:00.000Z' },
@@ -33,6 +37,7 @@ describe('BackupService', () => {
         createdAt: '2026-12-14T09:00:00.000Z',
         priority: 'high',
         dueDate: '2026-12-20',
+        reminderAt: '2026-12-20T09:00',
       },
       {
         id: 'task-2',
@@ -42,6 +47,7 @@ describe('BackupService', () => {
         createdAt: '2026-12-14T09:30:00.000Z',
         priority: 'low',
         dueDate: null,
+        reminderAt: null,
       },
     ]);
     sqliteService.runAtomicBatch.and.resolveTo();
@@ -53,6 +59,7 @@ describe('BackupService', () => {
         { provide: TaskRepository, useValue: taskRepository },
         { provide: SQLiteService, useValue: sqliteService },
         { provide: CategoryService, useValue: categoryService },
+        { provide: AppSettingsService, useValue: appSettingsService },
       ],
     });
 
@@ -70,7 +77,10 @@ describe('BackupService', () => {
       { id: 'cat-1', name: 'Work', createdAt: '2026-12-14T08:00:00.000Z' },
     ]);
     expect(parsed.tasks.length).toBe(2);
-    expect(parsed.preferences).toEqual({});
+    expect(parsed.preferences).toEqual({
+      dailySummaryEnabled: true,
+      dailySummaryTime: '08:30',
+    });
   });
 
   it('validates before touching SQLite and rejects invalid restore payloads without calling runAtomicBatch', async () => {
@@ -89,19 +99,28 @@ describe('BackupService', () => {
     expect(sqliteService.runAtomicBatch).toHaveBeenCalledWith([
       { statement: 'DELETE FROM tasks' },
       { statement: 'DELETE FROM categories' },
+      { statement: 'DELETE FROM app_settings' },
+      {
+        statement: 'INSERT INTO app_settings (key, value) VALUES (?, ?)',
+        values: [APP_SETTING_KEY.DAILY_SUMMARY_ENABLED, 'true'],
+      },
+      {
+        statement: 'INSERT INTO app_settings (key, value) VALUES (?, ?)',
+        values: [APP_SETTING_KEY.DAILY_SUMMARY_TIME, '08:30'],
+      },
       {
         statement: 'INSERT INTO categories (id, name, created_at) VALUES (?, ?, ?)',
         values: ['cat-1', 'Work', '2026-12-14T08:00:00.000Z'],
       },
       {
         statement:
-          'INSERT INTO tasks (id, title, completed, category_id, created_at, priority, due_date) VALUES (?, ?, ?, ?, ?, ?, ?)',
-        values: ['task-1', 'Prepare release', SQLITE_TRUE, 'cat-1', '2026-12-14T09:00:00.000Z', 'high', '2026-12-20'],
+          'INSERT INTO tasks (id, title, completed, category_id, created_at, priority, due_date, reminder_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
+        values: ['task-1', 'Prepare release', SQLITE_TRUE, 'cat-1', '2026-12-14T09:00:00.000Z', 'high', '2026-12-20', '2026-12-20T09:00'],
       },
       {
         statement:
-          'INSERT INTO tasks (id, title, completed, category_id, created_at, priority, due_date) VALUES (?, ?, ?, ?, ?, ?, ?)',
-        values: ['task-2', 'Walk dog', SQLITE_FALSE, null, '2026-12-14T09:30:00.000Z', 'low', null],
+          'INSERT INTO tasks (id, title, completed, category_id, created_at, priority, due_date, reminder_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
+        values: ['task-2', 'Walk dog', SQLITE_FALSE, null, '2026-12-14T09:30:00.000Z', 'low', null, null],
       },
     ]);
     expect(categoryService.notifyCategoriesChanged).toHaveBeenCalledTimes(1);
