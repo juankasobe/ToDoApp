@@ -40,7 +40,7 @@ describe('AiAssistantService', () => {
 
     appSettingsService.getAiSettings.and.resolveTo({
       consent: { enabled: true, grantedAt: '2026-12-14T10:00:00.000Z' },
-      model: 'gemini-4-hydrogen',
+      model: 'gemini-3.8-flash',
     });
     secretStore.hasSecret.and.resolveTo(true);
     secretStore.isHardwareBacked.and.resolveTo(true);
@@ -63,7 +63,7 @@ describe('AiAssistantService', () => {
       consentEnabled: true,
       hasKey: true,
       isHardwareBacked: true,
-      model: 'gemini-4-hydrogen',
+      model: 'gemini-3.8-flash',
     });
 
     secretStore.hasSecret.and.resolveTo(false);
@@ -86,7 +86,7 @@ describe('AiAssistantService', () => {
   it('parses natural-language Quick Capture without sending category IDs and sanitizes output', async () => {
     aiProvider.generateStructuredJson.and.resolveTo({
       providerId: 'gemini',
-      model: 'gemini-4-hydrogen',
+      model: 'gemini-3.8-flash',
       data: {
         title: '  Pay electricity bill  ',
         categoryName: 'home',
@@ -120,7 +120,7 @@ describe('AiAssistantService', () => {
   it('falls back invalid category, priority, dueDate, or reminderAt in Quick Capture and rejects empty titles', async () => {
     aiProvider.generateStructuredJson.and.resolveTo({
       providerId: 'gemini',
-      model: 'gemini-4-hydrogen',
+      model: 'gemini-3.8-flash',
       data: {
         title: 'Buy tea',
         categoryName: 'NonExistentCategory',
@@ -140,7 +140,7 @@ describe('AiAssistantService', () => {
 
     aiProvider.generateStructuredJson.and.resolveTo({
       providerId: 'gemini',
-      model: 'gemini-4-hydrogen',
+      model: 'gemini-3.8-flash',
       data: { title: '   ', categoryName: null, priority: 'low', dueDate: null, reminderAt: null },
     });
 
@@ -156,7 +156,7 @@ describe('AiAssistantService', () => {
 
     appSettingsService.getAiSettings.and.resolveTo({
       consent: { enabled: false, grantedAt: null },
-      model: 'gemini-4-hydrogen',
+      model: 'gemini-3.8-flash',
     });
     await expectAsync(service.parseQuickCapture('Buy milk', categories)).toBeRejectedWithError(
       AI_SECURITY_ERROR_CODE.CONSENT_REQUIRED,
@@ -181,7 +181,7 @@ describe('AiAssistantService', () => {
 
     aiProvider.generateStructuredJson.and.resolveTo({
       providerId: 'gemini',
-      model: 'gemini-4-hydrogen',
+      model: 'gemini-3.8-flash',
       data: {
         proposals: [
           {

@@ -7,11 +7,11 @@ export type AiFeatureScope =
   | 'quick_capture'
   | 'overdue_review';
 
-export const AI_MODELS = ['gemini-4-hydrogen', 'gemini-3.5-flash-lite'] as const;
+export const AI_MODELS = ['gemini-3.8-flash', 'gemini-3.6-flash', 'gemini-3.5-flash-lite'] as const;
 
 export type AiModelId = typeof AI_MODELS[number];
 
-export const DEFAULT_AI_MODEL: AiModelId = 'gemini-4-hydrogen';
+export const DEFAULT_AI_MODEL: AiModelId = 'gemini-3.8-flash';
 
 export function isAiModelId(value: unknown): value is AiModelId {
   return typeof value === 'string' && (AI_MODELS as readonly string[]).includes(value);

@@ -65,7 +65,7 @@ describe('GeminiAiProvider', () => {
 
     const response = await provider.generateStructuredJson<{ title: string }>({
       scope: 'quick_capture',
-      model: 'gemini-4-hydrogen',
+      model: 'gemini-3.8-flash',
       systemInstruction: 'Extract task JSON',
       input: 'Buy coffee tomorrow',
       consent: validConsent,
@@ -74,12 +74,12 @@ describe('GeminiAiProvider', () => {
 
     expect(response).toEqual({
       providerId: 'gemini',
-      model: 'gemini-4-hydrogen',
+      model: 'gemini-3.8-flash',
       data: { title: 'Buy coffee' },
     });
     expect(createSpy).toHaveBeenCalledWith(
       {
-        model: 'gemini-4-hydrogen',
+        model: 'gemini-3.8-flash',
         system_instruction: 'Extract task JSON',
         input: 'Buy coffee tomorrow',
         store: false,
@@ -97,7 +97,7 @@ describe('GeminiAiProvider', () => {
     await expectAsync(
       provider.generateStructuredJson({
         scope: 'quick_capture',
-        model: 'gemini-4-hydrogen',
+        model: 'gemini-3.8-flash',
         systemInstruction: 'sys',
         input: 'hello',
         consent: { enabled: false, grantedAt: null },
@@ -109,7 +109,7 @@ describe('GeminiAiProvider', () => {
     await expectAsync(
       provider.generateStructuredJson({
         scope: 'quick_capture',
-        model: 'gemini-4-hydrogen',
+        model: 'gemini-3.8-flash',
         systemInstruction: 'sys',
         input: 'hello',
         consent: validConsent,
@@ -122,7 +122,7 @@ describe('GeminiAiProvider', () => {
     await expectAsync(
       provider.generateStructuredJson({
         scope: 'quick_capture',
-        model: 'gemini-4-hydrogen',
+        model: 'gemini-3.8-flash',
         systemInstruction: 'sys',
         input: 'hello',
         consent: validConsent,
@@ -134,7 +134,7 @@ describe('GeminiAiProvider', () => {
 
   it('maps 401/403, 429, malformed JSON, and timeouts cleanly without leaking secrets', async () => {
     createSpy.and.rejectWith(Object.assign(new Error('API key not valid AIzaFakeUnitTestKey123456789012'), { statusCode: 401 }));
-    await expectAsync(provider.testConnection('gemini-4-hydrogen')).toBeRejectedWithError(AI_PROVIDER_ERROR_CODE.INVALID_API_KEY);
+    await expectAsync(provider.testConnection('gemini-3.8-flash')).toBeRejectedWithError(AI_PROVIDER_ERROR_CODE.INVALID_API_KEY);
 
     createSpy.and.rejectWith(Object.assign(new Error('Too many requests'), { statusCode: 429 }));
     await expectAsync(provider.testConnection('gemini-3.5-flash-lite')).toBeRejectedWithError(AI_PROVIDER_ERROR_CODE.RATE_LIMITED);
@@ -143,7 +143,7 @@ describe('GeminiAiProvider', () => {
     await expectAsync(
       provider.generateStructuredJson({
         scope: 'quick_capture',
-        model: 'gemini-4-hydrogen',
+        model: 'gemini-3.8-flash',
         systemInstruction: 'sys',
         input: 'hello',
         consent: validConsent,
@@ -155,7 +155,7 @@ describe('GeminiAiProvider', () => {
     await expectAsync(
       provider.generateStructuredJson({
         scope: 'quick_capture',
-        model: 'gemini-4-hydrogen',
+        model: 'gemini-3.8-flash',
         systemInstruction: 'sys',
         input: 'hello',
         consent: validConsent,

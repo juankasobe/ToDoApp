@@ -28,7 +28,7 @@ describe('TaskListPage', () => {
       consentEnabled: false,
       hasKey: false,
       isHardwareBacked: true,
-      model: 'gemini-4-hydrogen',
+      model: 'gemini-3.8-flash',
     });
     service.list.and.resolveTo([
       {
@@ -837,7 +837,7 @@ describe('TaskListPage', () => {
       consentEnabled: true,
       hasKey: true,
       isHardwareBacked: true,
-      model: 'gemini-4-hydrogen',
+      model: 'gemini-3.8-flash',
     });
 
     await component.ionViewWillEnter();

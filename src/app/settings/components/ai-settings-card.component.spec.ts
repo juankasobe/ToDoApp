@@ -29,7 +29,7 @@ describe('AiSettingsCardComponent', () => {
 
     appSettingsService.getAiSettings.and.resolveTo({
       consent: { enabled: false, grantedAt: null },
-      model: 'gemini-4-hydrogen',
+      model: 'gemini-3.8-flash',
     });
     appSettingsService.saveAiSettings.and.callFake(async (settings) => settings);
     secretStore.hasSecret.and.resolveTo(false);
@@ -105,7 +105,7 @@ describe('AiSettingsCardComponent', () => {
     await component.reload();
 
     await component.testConnection();
-    expect(aiProvider.testConnection).toHaveBeenCalledWith('gemini-4-hydrogen');
+    expect(aiProvider.testConnection).toHaveBeenCalledWith('gemini-3.8-flash');
     expect(component.statusMessage).toContain('Connection verified');
 
     aiProvider.testConnection.and.rejectWith(new Error(AI_PROVIDER_ERROR_CODE.INVALID_API_KEY));

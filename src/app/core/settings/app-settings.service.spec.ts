@@ -104,12 +104,12 @@ describe('AppSettingsService', () => {
 
     const saved = await service.saveAiSettings({
       consent: { enabled: true, grantedAt: '2026-12-14T18:00:00.000Z' },
-      model: 'gemini-4-hydrogen',
+      model: 'gemini-3.8-flash',
     });
 
     expect(saved).toEqual({
       consent: { enabled: true, grantedAt: '2026-12-14T18:00:00.000Z' },
-      model: 'gemini-4-hydrogen',
+      model: 'gemini-3.8-flash',
     });
     expect(sqliteService.runAtomicBatch).toHaveBeenCalledWith([
       {
@@ -122,7 +122,7 @@ describe('AppSettingsService', () => {
       },
       {
         statement: 'INSERT OR REPLACE INTO app_settings (key, value) VALUES (?, ?)',
-        values: [APP_SETTING_KEY.AI_MODEL, 'gemini-4-hydrogen'],
+        values: [APP_SETTING_KEY.AI_MODEL, 'gemini-3.8-flash'],
       },
     ]);
 
