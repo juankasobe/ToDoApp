@@ -54,6 +54,11 @@
             <ion-label>Categories</ion-label>
           </ion-item>
         </ion-menu-toggle>
+        <ion-menu-toggle auto-hide="false">
+          <ion-item button class="menu-link" routerLink="/settings" routerDirection="forward" routerLinkActive="menu-link--active" [routerLinkActiveOptions]="{ exact: true }">
+            <ion-label>Settings</ion-label>
+          </ion-item>
+        </ion-menu-toggle>
       </ion-list>
       </div>
     </ion-content>

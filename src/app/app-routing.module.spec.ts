@@ -1,8 +1,9 @@
 import { appRoutes } from './app-routing.module';
+import { SettingsPage } from './settings/pages/settings.page';
 import { TaskCreatePage } from './tasks/pages/task-create.page';
 
 describe('appRoutes', () => {
-  it('routes all tasks, uncategorized tasks, category tasks, task creation, and category management', () => {
+  it('routes all tasks, uncategorized tasks, category tasks, task creation, category management, and settings', () => {
     expect(appRoutes.map((route) => route.path)).toEqual([
       '',
       'tasks',
@@ -11,7 +12,14 @@ describe('appRoutes', () => {
       'tasks/new',
       'tasks/:taskId/edit',
       'categories',
+      'settings',
     ]);
+  });
+
+  it('routes settings requests to SettingsPage', () => {
+    const settingsRoute = appRoutes.find((route) => route.path === 'settings');
+
+    expect(settingsRoute?.component).toBe(SettingsPage);
   });
 
   it('routes task edit requests to the reused task form page', () => {
