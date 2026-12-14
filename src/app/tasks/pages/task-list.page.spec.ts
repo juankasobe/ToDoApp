@@ -348,7 +348,7 @@ describe('TaskListPage', () => {
     expect(metadata.children[1].textContent).toContain('Status: Open');
   });
 
-  it('keeps completion and uncategorized metadata visible without an overdue status', async () => {
+  it('keeps completion and uncategorized metadata visible without an overdue status when Completed is expanded', async () => {
     createPage({ snapshot: { data: { filterKind: 'all' }, paramMap: new Map() } as never });
     service.list.and.resolveTo([
       { id: 'complete', title: 'Finished', completed: true, categoryId: null, createdAt: '2026-07-10T12:00:00.000Z', priority: 'low', dueDate: null },
@@ -360,6 +360,17 @@ describe('TaskListPage', () => {
     await fixture.whenStable();
     fixture.detectChanges();
 
+    const completedToggle = fixture.nativeElement.querySelector('button.task-section-toggle') as HTMLButtonElement;
+    expect(completedToggle).not.toBeNull();
+    expect(completedToggle.getAttribute('aria-expanded')).toBe('false');
+    expect(completedToggle.textContent).toContain('Completed');
+    expect(completedToggle.textContent).toContain('1');
+    expect(fixture.nativeElement.querySelector('h2')).toBeNull();
+
+    completedToggle.click();
+    fixture.detectChanges();
+
+    expect(completedToggle.getAttribute('aria-expanded')).toBe('true');
     const heading = fixture.nativeElement.querySelector('h2');
     const titleRow = heading.parentElement;
     const metadata = titleRow.nextElementSibling;
@@ -755,5 +766,25 @@ describe('TaskListPage', () => {
     await page.deleteTask({ id: 'task-1' } as Task);
 
     expect(page.errorMessage).toBe('Task could not be deleted. Try again.');
+  });
+
+  it('groups displayed tasks into smart-ordered sections and provides stable trackBy keys', async () => {
+    const page = createPage({ snapshot: { data: { filterKind: 'all' }, paramMap: new Map() } as never });
+    spyOn(page, 'localToday').and.returnValue('2026-07-15');
+    service.list.and.resolveTo([
+      { id: 'done-1', title: 'Done', completed: true, categoryId: null, createdAt: '2026-07-15T12:00:00.000Z', priority: 'low', dueDate: null },
+      { id: 'today-low', title: 'Today low', completed: false, categoryId: null, createdAt: '2026-07-15T12:00:00.000Z', priority: 'low', dueDate: '2026-07-15' },
+      { id: 'today-high', title: 'Today high', completed: false, categoryId: null, createdAt: '2026-07-14T12:00:00.000Z', priority: 'high', dueDate: '2026-07-15' },
+      { id: 'overdue-1', title: 'Overdue', completed: false, categoryId: null, createdAt: '2026-07-13T12:00:00.000Z', priority: 'medium', dueDate: '2026-07-14' },
+    ]);
+
+    await page.ionViewWillEnter();
+    const snapshot = page.presentationSnapshot;
+
+    expect(snapshot.sections.map((section) => section.key)).toEqual(['overdue', 'today', 'completed']);
+    expect(snapshot.sections[1].tasks.map((task) => task.id)).toEqual(['today-high', 'today-low']);
+    expect(snapshot.progressSummary).toEqual({ total: 4, completed: 1, percentage: 25, value: 0.25 });
+    expect(page.trackBySectionKey(0, snapshot.sections[0])).toBe('overdue');
+    expect(page.trackByTaskId(0, snapshot.sections[0].tasks[0])).toBe('overdue-1');
   });
 });

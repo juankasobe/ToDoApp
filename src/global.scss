@@ -126,3 +126,61 @@ ion-alert.doneday-alert {
   bottom: 5rem;
   right: -3rem;
 }
+
+.task-sections {
+  display: grid;
+  gap: 1rem;
+}
+
+.task-section {
+  display: grid;
+  gap: 0.5rem;
+}
+
+.task-section-header,
+.task-section-toggle {
+  align-items: center;
+  background: transparent;
+  border: 0;
+  color: var(--doneday-ink);
+  display: flex;
+  justify-content: space-between;
+  padding: 0.25rem 0.125rem;
+  width: 100%;
+}
+
+.task-section-toggle {
+  background: rgba(33, 24, 63, 0.72);
+  border: 1px solid var(--doneday-border);
+  border-radius: 0.75rem;
+  cursor: pointer;
+  font-size: 0.95rem;
+  font-weight: 700;
+  min-height: 2.75rem;
+  padding: 0.5rem 0.875rem;
+}
+
+.task-section-toggle:focus-visible {
+  outline: 3px solid var(--doneday-focus);
+  outline-offset: 3px;
+}
+
+.task-section-title {
+  color: var(--doneday-muted);
+  font-size: 0.85rem;
+  font-weight: 800;
+  letter-spacing: 0.05em;
+  margin: 0;
+  text-transform: uppercase;
+}
+
+.task-section-count {
+  background: rgba(243, 166, 219, 0.16);
+  border: 1px solid rgba(243, 166, 219, 0.4);
+  border-radius: 999px;
+  color: var(--doneday-pink);
+  font-size: 0.75rem;
+  font-weight: 800;
+  line-height: 1;
+  padding: 0.25rem 0.55rem;
+}

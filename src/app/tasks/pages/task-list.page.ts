@@ -6,6 +6,7 @@ import { CategoryService } from '../../categories/services/category.service';
 import { Task } from '../models/task.model';
 import { DueDateFilter, TaskFilterStateService } from '../services/task-filter-state.service';
 import { TaskFilter, TaskService } from '../services/task.service';
+import { TaskSection, TaskSectionKey, groupAndSortTasks } from '../utils/task-grouping';
 
 export type { DueDateFilter } from '../services/task-filter-state.service';
 
@@ -20,6 +21,7 @@ export interface ProgressSummary {
 
 export interface TaskListPresentation {
   displayedTasks: Task[];
+  sections: TaskSection[];
   progressSummary: ProgressSummary;
   isAllTasksRoute: boolean;
   isFilteredEmptyState: boolean;
@@ -36,6 +38,7 @@ export class TaskListPage {
   categories: Category[] = [];
   pageTitle = 'All Tasks';
   errorMessage = '';
+  isCompletedExpanded = false;
 
   readonly selectPopoverOptions = {
     cssClass: 'doneday-select-popover',
@@ -99,10 +102,23 @@ export class TaskListPage {
 
     return {
       displayedTasks,
+      sections: groupAndSortTasks(displayedTasks, this.localToday()),
       progressSummary: this.createProgressSummary(displayedTasks),
       isAllTasksRoute: this.isAllTasksRoute(),
       isFilteredEmptyState: this.tasks.length > 0 && displayedTasks.length === 0,
     };
+  }
+
+  toggleCompletedSection(): void {
+    this.isCompletedExpanded = !this.isCompletedExpanded;
+  }
+
+  trackBySectionKey(_index: number, section: TaskSection): TaskSectionKey {
+    return section.key;
+  }
+
+  trackByTaskId(_index: number, task: Task): string {
+    return task.id;
   }
 
   async ionViewWillEnter(): Promise<void> {
