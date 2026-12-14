@@ -275,3 +275,53 @@ ion-alert.doneday-alert {
   color: #9ed9ff;
   font-weight: 700;
 }
+
+ion-toast.doneday-toast {
+  --background: #1b2847;
+  --border-color: rgba(158, 217, 255, 0.55);
+  --border-radius: 0.9rem;
+  --border-style: solid;
+  --border-width: 1px;
+  --box-shadow: 0 0.75rem 2rem rgba(5, 4, 15, 0.68);
+  --button-color: #9ed9ff;
+  --color: #f8f4ff;
+  font-weight: 600;
+}
+
+ion-toast.doneday-toast-danger {
+  --background: #4a1932;
+  --border-color: rgba(255, 138, 174, 0.72);
+  --button-color: #ffd5e3;
+  --color: #fff2f6;
+}
+
+.ai-model-badge {
+  align-items: center;
+  background: rgba(43, 29, 75, 0.96);
+  border: 1px solid rgba(158, 217, 255, 0.4);
+  border-radius: 0.75rem;
+  box-sizing: border-box;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  max-width: 100%;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  padding: 0.45rem 0.7rem;
+}
+
+.ai-model-badge-text {
+  color: #9ed9ff;
+  font-size: 0.8125rem;
+  font-weight: 700;
+}
+
+.ai-model-badge-id {
+  background: rgba(158, 217, 255, 0.14);
+  border: 1px solid rgba(158, 217, 255, 0.32);
+  border-radius: 999px;
+  color: #f8f4ff;
+  font-size: 0.75rem;
+  font-weight: 700;
+  padding: 0.1rem 0.45rem;
+}

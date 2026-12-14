@@ -3,7 +3,8 @@ import { ModalController } from '@ionic/angular';
 
 import { Category } from '../../categories/models/category.model';
 import { AiAssistantService, OverdueReviewProposal } from '../../core/ai/ai-assistant.service';
-import { AI_PROVIDER_ERROR_CODE } from '../../core/ai/ai-provider.port';
+import { AI_MODEL_LABEL_KEYS } from '../../core/ai/ai-model-labels';
+import { AI_PROVIDER_ERROR_CODE, AiModelId, DEFAULT_AI_MODEL } from '../../core/ai/ai-provider.port';
 import { AI_SECURITY_ERROR_CODE } from '../../core/ai/ai-security.guard';
 import { I18nService } from '../../core/i18n/i18n.service';
 import { TranslationKey } from '../../core/i18n/translations';
@@ -20,6 +21,7 @@ export class AiOverdueReviewModalComponent implements OnInit {
   @Input() tasks: Task[] = [];
   @Input() categories: Category[] = [];
   @Input() localToday = '';
+  @Input() activeModel?: AiModelId;
 
   private readonly aiAssistantService = inject(AiAssistantService);
   private readonly taskService = inject(TaskService);
@@ -42,6 +44,14 @@ export class AiOverdueReviewModalComponent implements OnInit {
     return this.proposals.filter((item) => item.accepted).length;
   }
 
+  get displayedModel(): AiModelId {
+    return this.activeModel ?? DEFAULT_AI_MODEL;
+  }
+
+  get activeModelLabel(): string {
+    return this.i18n.t(AI_MODEL_LABEL_KEYS[this.displayedModel]);
+  }
+
   getPriorityLabel(priority: TaskPriority): string {
     return this.i18n.t(`common.priority.${priority}` as TranslationKey);
   }
@@ -54,6 +64,12 @@ export class AiOverdueReviewModalComponent implements OnInit {
   }
 
   async ngOnInit(): Promise<void> {
+    if (!this.activeModel && typeof this.aiAssistantService.getAvailability === 'function') {
+      const availability = await this.aiAssistantService.getAvailability().catch(() => null);
+      if (availability?.model) {
+        this.activeModel = availability.model;
+      }
+    }
     await this.loadProposals();
   }
 

@@ -189,6 +189,7 @@ const EN_TRANSLATIONS = {
   'aiSettings.error.generic': 'Could not connect to Gemini. Check your network and API key.',
 
   // AI Quick Capture Modal
+  'ai.activeModel': 'Model: {{model}}',
   'aiQuickCapture.title': 'AI Quick Capture',
   'aiQuickCapture.hint':
     'Describe a task in plain language. DoneDay proposes structured fields for you to review before saving.',
@@ -429,6 +430,7 @@ const ES_TRANSLATIONS: Record<TranslationKey, string> = {
   'aiSettings.error.generic': 'No se pudo conectar con Gemini. Revisa tu conexión y clave API.',
 
   // AI Quick Capture Modal
+  'ai.activeModel': 'Modelo: {{model}}',
   'aiQuickCapture.title': 'Captura rápida con IA',
   'aiQuickCapture.hint':
     'Describe una tarea en lenguaje natural. DoneDay propondrá los campos para que los revises antes de guardar.',

@@ -857,7 +857,7 @@ describe('TaskListPage', () => {
 
     expect(modalController.create).toHaveBeenCalledWith({
       component: AiQuickCaptureModalComponent,
-      componentProps: { categories: component.categories },
+      componentProps: { categories: component.categories, activeModel: 'gemini-3.8-flash' },
     });
     expect(service.list.calls.count()).toBe(listCallsBefore + 1);
 
@@ -874,6 +874,7 @@ describe('TaskListPage', () => {
         tasks: component.tasks,
         categories: component.categories,
         localToday: '2026-07-15',
+        activeModel: 'gemini-3.8-flash',
       },
     });
     expect(service.list.calls.count()).toBe(listCallsBefore + 2);

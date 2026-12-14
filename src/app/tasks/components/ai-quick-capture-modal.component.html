@@ -10,6 +10,11 @@
 <ion-content class="ion-padding ai-modal-content">
   <main class="ai-modal-shell">
     <section class="ai-modal-card">
+      <div class="ai-model-badge" role="status" aria-live="polite">
+        <span class="ai-model-badge-text">{{ i18n.t('ai.activeModel', { model: activeModelLabel }) }}</span>
+        <code class="ai-model-badge-id">{{ displayedModel }}</code>
+      </div>
+
       <p class="ai-modal-hint">
         {{ i18n.t('aiQuickCapture.hint') }}
       </p>

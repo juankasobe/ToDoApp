@@ -6,6 +6,7 @@ import { IonicModule, ModalController } from '@ionic/angular';
 import { Category } from '../../categories/models/category.model';
 import { AiAssistantService } from '../../core/ai/ai-assistant.service';
 import { AI_PROVIDER_ERROR_CODE } from '../../core/ai/ai-provider.port';
+import { I18nService } from '../../core/i18n/i18n.service';
 import { NotificationService } from '../../core/notifications/notification.service';
 import { Task } from '../models/task.model';
 import { TaskService } from '../services/task.service';
@@ -22,7 +23,17 @@ describe('AiQuickCaptureModalComponent', () => {
   ];
 
   beforeEach(() => {
-    aiAssistantService = jasmine.createSpyObj<AiAssistantService>('AiAssistantService', ['parseQuickCapture']);
+    aiAssistantService = jasmine.createSpyObj<AiAssistantService>('AiAssistantService', [
+      'parseQuickCapture',
+      'getAvailability',
+    ]);
+    aiAssistantService.getAvailability.and.resolveTo({
+      ready: true,
+      consentEnabled: true,
+      hasKey: true,
+      isHardwareBacked: true,
+      model: 'gemini-3.6-flash',
+    });
     taskService = jasmine.createSpyObj<TaskService>('TaskService', ['create']);
     notificationService = jasmine.createSpyObj<NotificationService>('NotificationService', ['requestPermission']);
     modalController = jasmine.createSpyObj<ModalController>('ModalController', ['dismiss']);
@@ -90,5 +101,30 @@ describe('AiQuickCaptureModalComponent', () => {
 
     expect(component.errorMessage).toContain('offline');
     expect(component.draft).toBeNull();
+  });
+
+  it('displays the active Gemini model from input or availability fallback in English and Spanish', async () => {
+    const i18n = TestBed.inject(I18nService);
+    const fixture = TestBed.createComponent(AiQuickCaptureModalComponent);
+    const component = fixture.componentInstance;
+
+    await component.ngOnInit();
+    fixture.detectChanges();
+
+    const badgeText = fixture.nativeElement.querySelector('.ai-model-badge')?.textContent ?? '';
+    expect(badgeText).toContain('Model: Gemini 3.6 Flash (Balanced)');
+    expect(badgeText).toContain('gemini-3.6-flash');
+
+    try {
+      component.activeModel = 'gemini-3.5-flash-lite';
+      i18n.setLanguage('es');
+      fixture.detectChanges();
+
+      const spanishBadgeText = fixture.nativeElement.querySelector('.ai-model-badge')?.textContent ?? '';
+      expect(spanishBadgeText).toContain('Modelo: Gemini 3.5 Flash Lite (Rápido)');
+      expect(spanishBadgeText).toContain('gemini-3.5-flash-lite');
+    } finally {
+      i18n.setLanguage('en');
+    }
   });
 });

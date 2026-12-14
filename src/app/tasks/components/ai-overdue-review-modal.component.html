@@ -9,6 +9,11 @@
 
 <ion-content class="ion-padding ai-modal-content">
   <main class="ai-modal-shell">
+    <div class="ai-model-badge" role="status" aria-live="polite">
+      <span class="ai-model-badge-text">{{ i18n.t('ai.activeModel', { model: activeModelLabel }) }}</span>
+      <code class="ai-model-badge-id">{{ displayedModel }}</code>
+    </div>
+
     <p class="ai-modal-hint">
       {{ i18n.t('aiOverdue.hint') }}
     </p>

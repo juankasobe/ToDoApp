@@ -32,6 +32,18 @@
     {{ i18n.t('aiSettings.savePreferences') }}
   </ion-button>
 
+  <section
+    id="ai-preferences-feedback"
+    class="settings-feedback"
+    *ngIf="feedbackSection === 'preferences' && (errorMessage || statusMessage)">
+    <ion-note color="danger" role="alert" aria-live="assertive" *ngIf="errorMessage">
+      {{ errorMessage }}
+    </ion-note>
+    <p class="settings-status" role="status" aria-live="polite" *ngIf="statusMessage">
+      {{ statusMessage }}
+    </p>
+  </section>
+
   <div class="ai-key-status" aria-live="polite">
     <span class="ai-key-status-label">{{ i18n.t('aiSettings.apiKeyStatusLabel') }}</span>
     <span class="ai-key-status-badge" [class.ai-key-configured]="hasStoredKey">{{ keyStatusLabel }}</span>
@@ -73,7 +85,10 @@
     </ion-button>
   </div>
 
-  <section class="settings-feedback">
+  <section
+    id="ai-key-feedback"
+    class="settings-feedback"
+    *ngIf="feedbackSection === 'key' && (errorMessage || statusMessage)">
     <ion-note color="danger" role="alert" aria-live="assertive" *ngIf="errorMessage">
       {{ errorMessage }}
     </ion-note>

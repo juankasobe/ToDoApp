@@ -36,7 +36,17 @@ describe('AiOverdueReviewModalComponent', () => {
   };
 
   beforeEach(() => {
-    aiAssistantService = jasmine.createSpyObj<AiAssistantService>('AiAssistantService', ['reviewOverdueTasks']);
+    aiAssistantService = jasmine.createSpyObj<AiAssistantService>('AiAssistantService', [
+      'reviewOverdueTasks',
+      'getAvailability',
+    ]);
+    aiAssistantService.getAvailability.and.resolveTo({
+      ready: true,
+      consentEnabled: true,
+      hasKey: true,
+      isHardwareBacked: true,
+      model: 'gemini-3.8-flash',
+    });
     taskService = jasmine.createSpyObj<TaskService>('TaskService', ['update']);
     modalController = jasmine.createSpyObj<ModalController>('ModalController', ['dismiss']);
 
@@ -82,8 +92,15 @@ describe('AiOverdueReviewModalComponent', () => {
     component.tasks = [taskA, taskB];
     component.categories = [];
     component.localToday = '2026-12-14';
+    component.activeModel = 'gemini-3.8-flash';
 
-    await component.ngOnInit();
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    const badgeText = fixture.nativeElement.querySelector('.ai-model-badge')?.textContent ?? '';
+    expect(badgeText).toContain('Model: Gemini 3.8 Flash (Recommended)');
+    expect(badgeText).toContain('gemini-3.8-flash');
 
     expect(component.proposals.length).toBe(2);
     expect(component.selectedCount).toBe(2);

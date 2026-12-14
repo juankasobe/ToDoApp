@@ -1,4 +1,5 @@
 import { Component, ViewChild, inject } from '@angular/core';
+import { ToastController } from '@ionic/angular';
 
 import { BackupFileService } from '../../core/backup/backup-file.service';
 import { BACKUP_ERROR_CODE } from '../../core/backup/backup.model';
@@ -30,6 +31,7 @@ export class SettingsPage {
   private readonly appSettingsService = inject(AppSettingsService);
   private readonly notificationService = inject(NotificationService);
   private readonly taskRepository = inject(TaskRepository);
+  private readonly toastController = inject(ToastController);
   readonly i18n = inject(I18nService);
 
   readonly selectPopoverOptions = {
@@ -54,6 +56,7 @@ export class SettingsPage {
   dailySummaryTime = DEFAULT_DAILY_SUMMARY_SETTINGS.time;
   pendingRestoreRawJson = '';
   pendingRestoreSummary: PendingRestoreSummary | null = null;
+  private isLoadingLanguage = false;
 
   async ionViewWillEnter(): Promise<void> {
     await this.loadLanguageSettings();
@@ -62,6 +65,7 @@ export class SettingsPage {
   }
 
   async loadLanguageSettings(): Promise<void> {
+    this.isLoadingLanguage = true;
     try {
       const saved = typeof this.appSettingsService.getAppLanguage === 'function'
         ? await this.appSettingsService.getAppLanguage()
@@ -71,10 +75,16 @@ export class SettingsPage {
       this.i18n.setLanguage(effective);
     } catch {
       this.selectedLanguage = this.i18n.language;
+    } finally {
+      this.isLoadingLanguage = false;
     }
   }
 
   async onLanguageChanged(language: AppLanguage = this.selectedLanguage): Promise<void> {
+    if (this.isLoadingLanguage) {
+      return;
+    }
+
     this.languageStatusMessage = '';
     this.languageErrorMessage = '';
 
@@ -85,6 +95,7 @@ export class SettingsPage {
       this.selectedLanguage = language;
       this.i18n.setLanguage(language);
       this.languageStatusMessage = this.i18n.t('settings.language.saved');
+      await this.presentToast(this.languageStatusMessage, 'success');
 
       if (this.dailySummaryEnabled) {
         const tasks = await this.taskRepository.list();
@@ -95,6 +106,7 @@ export class SettingsPage {
       }
     } catch {
       this.languageErrorMessage = this.i18n.t('settings.language.error');
+      await this.presentToast(this.languageErrorMessage, 'danger');
     }
   }
 
@@ -122,6 +134,7 @@ export class SettingsPage {
         const permission = await this.notificationService.requestPermission();
         if (permission !== 'granted' && permission !== 'unsupported') {
           this.notificationErrorMessage = this.i18n.t('settings.notifications.error.permission');
+          await this.presentToast(this.notificationErrorMessage, 'danger');
           return;
         }
       }
@@ -136,11 +149,13 @@ export class SettingsPage {
       this.notificationStatusMessage = saved.enabled
         ? this.i18n.t('settings.notifications.enabledStatus', { time: saved.time })
         : this.i18n.t('settings.notifications.disabledStatus');
+      await this.presentToast(this.notificationStatusMessage, 'success');
     } catch (error) {
       this.notificationErrorMessage =
         error instanceof Error && error.message === 'invalid-daily-summary-time'
           ? this.i18n.t('settings.notifications.error.invalidTime')
           : this.i18n.t('settings.notifications.error.save');
+      await this.presentToast(this.notificationErrorMessage, 'danger');
     } finally {
       this.isSavingNotifications = false;
     }
@@ -162,8 +177,10 @@ export class SettingsPage {
       this.statusMessage = mode === 'shared'
         ? this.i18n.t('settings.backup.shared', { filename })
         : this.i18n.t('settings.backup.exported', { filename });
+      await this.presentToast(this.statusMessage, 'success');
     } catch {
       this.errorMessage = this.i18n.t('settings.backup.error.export');
+      await this.presentToast(this.errorMessage, 'danger');
     } finally {
       this.isExporting = false;
     }
@@ -184,6 +201,7 @@ export class SettingsPage {
       this.clearPendingRestore();
       this.statusMessage = '';
       this.errorMessage = this.i18n.t('settings.backup.error.readFile');
+      await this.presentToast(this.errorMessage, 'danger');
     } finally {
       if (input) {
         input.value = '';
@@ -206,6 +224,7 @@ export class SettingsPage {
       };
     } catch (error) {
       this.errorMessage = this.describeBackupError(error);
+      void this.presentToast(this.errorMessage, 'danger');
     }
   }
 
@@ -227,8 +246,10 @@ export class SettingsPage {
         categories: summary.categoriesCount,
         tasks: summary.tasksCount,
       });
+      await this.presentToast(this.statusMessage, 'success');
     } catch (error) {
       this.errorMessage = this.describeBackupError(error);
+      await this.presentToast(this.errorMessage, 'danger');
     } finally {
       this.isRestoring = false;
     }
@@ -238,6 +259,7 @@ export class SettingsPage {
     this.clearPendingRestore();
     this.errorMessage = '';
     this.statusMessage = this.i18n.t('settings.backup.cancelled');
+    void this.presentToast(this.statusMessage, 'success');
   }
 
   protected readFileText(file: File): Promise<string> {
@@ -249,6 +271,21 @@ export class SettingsPage {
     const month = String(date.getMonth() + 1).padStart(2, '0');
     const day = String(date.getDate()).padStart(2, '0');
     return `${year}-${month}-${day}`;
+  }
+
+  private async presentToast(message: string, tone: 'success' | 'danger' = 'success'): Promise<void> {
+    try {
+      const toast = await this.toastController.create({
+        message,
+        duration: 3000,
+        position: 'bottom',
+        cssClass: ['doneday-toast', tone === 'danger' ? 'doneday-toast-danger' : 'doneday-toast-success'],
+        buttons: [{ text: this.i18n.t('common.close'), role: 'cancel' }],
+      });
+      await toast.present();
+    } catch {
+      // Keep inline status/error feedback intact if overlay presentation fails.
+    }
   }
 
   private clearPendingRestore(): void {

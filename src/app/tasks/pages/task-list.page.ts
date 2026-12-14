@@ -5,6 +5,7 @@ import { ModalController } from '@ionic/angular';
 import { Category } from '../../categories/models/category.model';
 import { CategoryService } from '../../categories/services/category.service';
 import { AiAssistantService } from '../../core/ai/ai-assistant.service';
+import { AiModelId, DEFAULT_AI_MODEL } from '../../core/ai/ai-provider.port';
 import { I18nService } from '../../core/i18n/i18n.service';
 import { TranslationKey } from '../../core/i18n/translations';
 import { AiOverdueReviewModalComponent } from '../components/ai-overdue-review-modal.component';
@@ -46,6 +47,7 @@ export class TaskListPage {
   errorMessage = '';
   isCompletedExpanded = false;
   isAiReady = false;
+  activeAiModel: AiModelId = DEFAULT_AI_MODEL;
 
   readonly selectPopoverOptions = {
     cssClass: 'doneday-select-popover',
@@ -187,6 +189,7 @@ export class TaskListPage {
       component: AiQuickCaptureModalComponent,
       componentProps: {
         categories: this.categories,
+        activeModel: this.activeAiModel,
       },
     });
     await modal.present();
@@ -207,6 +210,7 @@ export class TaskListPage {
         tasks: this.tasks,
         categories: this.categories,
         localToday: this.localToday(),
+        activeModel: this.activeAiModel,
       },
     });
     await modal.present();
@@ -219,14 +223,17 @@ export class TaskListPage {
   private async refreshAiAvailability(): Promise<void> {
     if (!this.aiAssistantService) {
       this.isAiReady = false;
+      this.activeAiModel = DEFAULT_AI_MODEL;
       return;
     }
 
     try {
       const availability = await this.aiAssistantService.getAvailability();
       this.isAiReady = availability.ready;
+      this.activeAiModel = availability.model;
     } catch {
       this.isAiReady = false;
+      this.activeAiModel = DEFAULT_AI_MODEL;
     }
   }
 

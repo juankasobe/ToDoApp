@@ -1,5 +1,7 @@
 import { Component, OnInit, inject } from '@angular/core';
+import { ToastController } from '@ionic/angular';
 
+import { AI_MODEL_LABEL_KEYS } from '../../core/ai/ai-model-labels';
 import {
   AI_MODELS,
   AI_PROVIDER_ERROR_CODE,
@@ -9,14 +11,9 @@ import {
 } from '../../core/ai/ai-provider.port';
 import { SECRET_STORE_KEY, SecretStorePort } from '../../core/ai/secret-store.port';
 import { I18nService } from '../../core/i18n/i18n.service';
-import { TranslationKey } from '../../core/i18n/translations';
 import { AppSettingsService } from '../../core/settings/app-settings.service';
 
-export const AI_MODEL_LABEL_KEYS: Record<AiModelId, TranslationKey> = {
-  'gemini-3.8-flash': 'aiSettings.model.flash38',
-  'gemini-3.6-flash': 'aiSettings.model.flash36',
-  'gemini-3.5-flash-lite': 'aiSettings.model.flashLite',
-};
+export { AI_MODEL_LABEL_KEYS } from '../../core/ai/ai-model-labels';
 
 @Component({
   selector: 'app-ai-settings-card',
@@ -28,6 +25,7 @@ export class AiSettingsCardComponent implements OnInit {
   private readonly appSettingsService = inject(AppSettingsService);
   private readonly secretStore = inject(SecretStorePort);
   private readonly aiProvider = inject(AiProviderPort);
+  private readonly toastController = inject(ToastController);
   readonly i18n = inject(I18nService);
 
   readonly selectPopoverOptions = {
@@ -45,6 +43,7 @@ export class AiSettingsCardComponent implements OnInit {
   isTestingConnection = false;
   statusMessage = '';
   errorMessage = '';
+  feedbackSection: 'preferences' | 'key' = 'key';
 
   get keyStatusLabel(): string {
     if (!this.hasStoredKey) {
@@ -77,6 +76,7 @@ export class AiSettingsCardComponent implements OnInit {
       this.hasStoredKey = hasKey;
       this.isHardwareBacked = isHardwareBacked;
     } catch {
+      this.feedbackSection = 'preferences';
       this.errorMessage = this.i18n.t('aiSettings.error.load');
     }
   }
@@ -87,6 +87,7 @@ export class AiSettingsCardComponent implements OnInit {
     }
 
     this.isSavingSettings = true;
+    this.feedbackSection = 'preferences';
     this.statusMessage = '';
     this.errorMessage = '';
 
@@ -104,8 +105,10 @@ export class AiSettingsCardComponent implements OnInit {
       this.statusMessage = saved.consent.enabled
         ? this.i18n.t('aiSettings.status.enabled', { model: this.getModelLabel(saved.model) })
         : this.i18n.t('aiSettings.status.disabled');
+      await this.presentToast(this.statusMessage, 'success');
     } catch {
       this.errorMessage = this.i18n.t('aiSettings.error.savePreferences');
+      await this.presentToast(this.errorMessage, 'danger');
     } finally {
       this.isSavingSettings = false;
     }
@@ -118,12 +121,15 @@ export class AiSettingsCardComponent implements OnInit {
 
     const candidate = this.apiKeyInput.trim();
     if (!candidate) {
+      this.feedbackSection = 'key';
       this.statusMessage = '';
       this.errorMessage = this.i18n.t('aiSettings.error.emptyKey');
+      await this.presentToast(this.errorMessage, 'danger');
       return;
     }
 
     this.isManagingKey = true;
+    this.feedbackSection = 'key';
     this.statusMessage = '';
     this.errorMessage = '';
 
@@ -135,8 +141,10 @@ export class AiSettingsCardComponent implements OnInit {
       this.statusMessage = this.i18n.t(
         this.isHardwareBacked ? 'aiSettings.status.keySavedKeystore' : 'aiSettings.status.keySavedBrowser',
       );
+      await this.presentToast(this.statusMessage, 'success');
     } catch {
       this.errorMessage = this.i18n.t('aiSettings.error.saveKey');
+      await this.presentToast(this.errorMessage, 'danger');
     } finally {
       this.isManagingKey = false;
     }
@@ -148,6 +156,7 @@ export class AiSettingsCardComponent implements OnInit {
     }
 
     this.isManagingKey = true;
+    this.feedbackSection = 'key';
     this.statusMessage = '';
     this.errorMessage = '';
 
@@ -156,8 +165,10 @@ export class AiSettingsCardComponent implements OnInit {
       this.apiKeyInput = '';
       this.hasStoredKey = false;
       this.statusMessage = this.i18n.t('aiSettings.status.keyRemoved');
+      await this.presentToast(this.statusMessage, 'success');
     } catch {
       this.errorMessage = this.i18n.t('aiSettings.error.removeKey');
+      await this.presentToast(this.errorMessage, 'danger');
     } finally {
       this.isManagingKey = false;
     }
@@ -169,12 +180,15 @@ export class AiSettingsCardComponent implements OnInit {
     }
 
     if (!this.hasStoredKey) {
+      this.feedbackSection = 'key';
       this.statusMessage = '';
       this.errorMessage = this.i18n.t('aiSettings.error.noKeyForTest');
+      await this.presentToast(this.errorMessage, 'danger');
       return;
     }
 
     this.isTestingConnection = true;
+    this.feedbackSection = 'key';
     this.statusMessage = '';
     this.errorMessage = '';
 
@@ -183,10 +197,27 @@ export class AiSettingsCardComponent implements OnInit {
       this.statusMessage = this.i18n.t('aiSettings.status.connectionVerified', {
         model: this.getModelLabel(this.selectedModel),
       });
+      await this.presentToast(this.statusMessage, 'success');
     } catch (error) {
       this.errorMessage = this.describeProviderError(error);
+      await this.presentToast(this.errorMessage, 'danger');
     } finally {
       this.isTestingConnection = false;
+    }
+  }
+
+  private async presentToast(message: string, tone: 'success' | 'danger' = 'success'): Promise<void> {
+    try {
+      const toast = await this.toastController.create({
+        message,
+        duration: 3000,
+        position: 'bottom',
+        cssClass: ['doneday-toast', tone === 'danger' ? 'doneday-toast-danger' : 'doneday-toast-success'],
+        buttons: [{ text: this.i18n.t('common.close'), role: 'cancel' }],
+      });
+      await toast.present();
+    } catch {
+      // Keep inline status/error feedback intact if overlay presentation fails.
     }
   }
 
