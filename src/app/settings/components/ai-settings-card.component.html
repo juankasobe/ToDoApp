@@ -1,67 +1,67 @@
 <section class="settings-card" aria-labelledby="ai-section-title">
-  <h2 id="ai-section-title">AI Assistant (BYOK Gemini)</h2>
+  <h2 id="ai-section-title">{{ i18n.t('aiSettings.title') }}</h2>
   <p class="settings-description">
-    Optional Bring-Your-Own-Key integration with Google Gemini. Requests run only on demand, never store conversations
-    server-side, never send internal database IDs, and never export your API key in JSON backups.
+    {{ i18n.t('aiSettings.description') }}
   </p>
 
   <ion-item class="settings-row">
-    <ion-label>Enable AI assistant</ion-label>
+    <ion-label>{{ i18n.t('aiSettings.enableToggle') }}</ion-label>
     <ion-toggle
       id="ai-consent-toggle"
       slot="end"
       [(ngModel)]="aiConsentEnabled"
-      aria-label="Enable AI assistant">
+      [attr.aria-label]="i18n.t('aiSettings.enableToggle')">
     </ion-toggle>
   </ion-item>
 
   <ion-item class="settings-row">
-    <ion-label position="stacked">Gemini model</ion-label>
+    <ion-label position="stacked">{{ i18n.t('aiSettings.modelLabel') }}</ion-label>
     <ion-select
       id="ai-model-select"
       interface="popover"
       [interfaceOptions]="selectPopoverOptions"
       [(ngModel)]="selectedModel"
-      aria-label="Gemini model">
-      <ion-select-option *ngFor="let model of modelOptions" [value]="model.id">
-        {{ model.label }}
+      [attr.aria-label]="i18n.t('aiSettings.modelLabel')">
+      <ion-select-option *ngFor="let modelId of modelIds" [value]="modelId">
+        {{ getModelLabel(modelId) }}
       </ion-select-option>
     </ion-select>
   </ion-item>
 
   <ion-button expand="block" [disabled]="isSavingSettings" (click)="saveAiSettings()">
-    Save AI Preferences
+    {{ i18n.t('aiSettings.savePreferences') }}
   </ion-button>
 
   <div class="ai-key-status" aria-live="polite">
-    <span class="ai-key-status-label">API key status:</span>
+    <span class="ai-key-status-label">{{ i18n.t('aiSettings.apiKeyStatusLabel') }}</span>
     <span class="ai-key-status-badge" [class.ai-key-configured]="hasStoredKey">{{ keyStatusLabel }}</span>
   </div>
 
   <p class="ai-web-warning" *ngIf="!isHardwareBacked">
-    Browser runtime detected: keys saved on web use browser storage and are not hardware-backed like Android Keystore.
+    {{ i18n.t('aiSettings.webWarning') }}
   </p>
 
   <label class="settings-file-picker" for="ai-api-key-input">
-    <span>Gemini API key (write-only)</span>
+    <span>{{ i18n.t('aiSettings.apiKeyLabel') }}</span>
     <input
       id="ai-api-key-input"
       type="password"
       autocomplete="off"
-      placeholder="Paste new Gemini API key"
+      [placeholder]="i18n.t('aiSettings.apiKeyPlaceholder')"
+      [attr.placeholder]="i18n.t('aiSettings.apiKeyPlaceholder')"
       [(ngModel)]="apiKeyInput" />
   </label>
 
   <div class="settings-actions">
     <ion-button expand="block" [disabled]="isManagingKey || isTestingConnection" (click)="saveApiKey()">
-      Save Key
+      {{ i18n.t('aiSettings.saveKey') }}
     </ion-button>
     <ion-button
       expand="block"
       fill="outline"
       [disabled]="!hasStoredKey || isManagingKey || isTestingConnection"
       (click)="testConnection()">
-      {{ isTestingConnection ? 'Testing Connection...' : 'Test Connection' }}
+      {{ i18n.t(isTestingConnection ? 'aiSettings.testingConnection' : 'aiSettings.testConnection') }}
     </ion-button>
     <ion-button
       color="danger"
@@ -69,7 +69,7 @@
       expand="block"
       [disabled]="!hasStoredKey || isManagingKey || isTestingConnection"
       (click)="removeApiKey()">
-      Remove Key
+      {{ i18n.t('aiSettings.removeKey') }}
     </ion-button>
   </div>
 

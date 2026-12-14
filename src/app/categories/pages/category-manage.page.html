@@ -1,9 +1,9 @@
 <ion-header class="category-manage-header">
   <ion-toolbar>
     <ion-buttons slot="start">
-      <ion-menu-button></ion-menu-button>
+      <ion-menu-button [attr.aria-label]="i18n.t('common.openMenu')"></ion-menu-button>
     </ion-buttons>
-    <ion-title>Categories</ion-title>
+    <ion-title>{{ i18n.t('categories.title') }}</ion-title>
   </ion-toolbar>
 </ion-header>
 
@@ -17,34 +17,48 @@
   <div class="category-manage-shell">
     <form class="category-create-form" aria-label="Create category">
       <ion-item>
-        <ion-label position="stacked">Name</ion-label>
-        <ion-input name="categoryName" [(ngModel)]="name" placeholder="Category name"></ion-input>
+        <ion-label position="stacked">{{ i18n.t('categories.nameLabel') }}</ion-label>
+        <ion-input
+          name="categoryName"
+          [(ngModel)]="name"
+          [placeholder]="i18n.t('categories.namePlaceholder')"
+          [attr.placeholder]="i18n.t('categories.namePlaceholder')"></ion-input>
       </ion-item>
 
       <section class="category-feedback" aria-label="Category feedback">
         <ion-note color="danger" role="alert" aria-live="assertive" *ngIf="errorMessage">{{ errorMessage }}</ion-note>
-        <ion-button *ngIf="canRetryCategoryLoad" fill="clear" aria-label="Retry category loading" (click)="retryCategoryLoad()">Retry</ion-button>
+        <ion-button *ngIf="canRetryCategoryLoad" fill="clear" aria-label="Retry category loading" (click)="retryCategoryLoad()">
+          {{ i18n.t('common.retry') }}
+        </ion-button>
       </section>
-      <ion-button expand="block" (click)="createCategory()">Save Category</ion-button>
+      <ion-button expand="block" (click)="createCategory()">{{ i18n.t('categories.saveCategory') }}</ion-button>
     </form>
 
     <section aria-label="Category list">
       <ion-list>
-        <ion-list-header>Categories</ion-list-header>
+        <ion-list-header>{{ i18n.t('categories.title') }}</ion-list-header>
         <ion-item-sliding *ngFor="let category of categories">
           <ion-item>
             <ion-label *ngIf="editingCategoryId !== category.id">{{ category.name }}</ion-label>
             <ion-input
               *ngIf="editingCategoryId === category.id"
               [(ngModel)]="editingName"
-              aria-label="Category name"
+              [attr.aria-label]="i18n.t('categories.namePlaceholder')"
             ></ion-input>
-            <ion-button *ngIf="editingCategoryId === category.id" fill="clear" aria-label="Save category edit" (click)="saveEditing()">Save</ion-button>
-            <ion-button *ngIf="editingCategoryId === category.id" fill="clear" aria-label="Cancel category edit" (click)="cancelEditing()">Cancel</ion-button>
+            <ion-button *ngIf="editingCategoryId === category.id" fill="clear" aria-label="Save category edit" (click)="saveEditing()">
+              {{ i18n.t('common.save') }}
+            </ion-button>
+            <ion-button *ngIf="editingCategoryId === category.id" fill="clear" aria-label="Cancel category edit" (click)="cancelEditing()">
+              {{ i18n.t('common.cancel') }}
+            </ion-button>
           </ion-item>
           <ion-item-options side="end">
-            <ion-item-option *ngIf="editingCategoryId !== category.id" [attr.aria-label]="'Edit category ' + category.name" (click)="startEditing(category)">Edit</ion-item-option>
-            <ion-item-option color="danger" [attr.aria-label]="'Delete category ' + category.name" (click)="deleteCategory(category.id)">Delete</ion-item-option>
+            <ion-item-option *ngIf="editingCategoryId !== category.id" [attr.aria-label]="'Edit category ' + category.name" (click)="startEditing(category)">
+              {{ i18n.t('common.edit') }}
+            </ion-item-option>
+            <ion-item-option color="danger" [attr.aria-label]="'Delete category ' + category.name" (click)="deleteCategory(category.id)">
+              {{ i18n.t('common.delete') }}
+            </ion-item-option>
           </ion-item-options>
         </ion-item-sliding>
       </ion-list>

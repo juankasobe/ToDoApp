@@ -1,8 +1,8 @@
 <ion-header class="ai-modal-header">
   <ion-toolbar>
-    <ion-title>Review Overdue Tasks</ion-title>
+    <ion-title>{{ i18n.t('aiOverdue.title') }}</ion-title>
     <ion-buttons slot="end">
-      <ion-button (click)="dismiss()">Close</ion-button>
+      <ion-button (click)="dismiss()">{{ i18n.t('common.close') }}</ion-button>
     </ion-buttons>
   </ion-toolbar>
 </ion-header>
@@ -10,15 +10,15 @@
 <ion-content class="ion-padding ai-modal-content">
   <main class="ai-modal-shell">
     <p class="ai-modal-hint">
-      Only due date and priority are updated. Task titles, categories, and existing reminders stay unchanged.
+      {{ i18n.t('aiOverdue.hint') }}
     </p>
 
     <p class="ai-truncation-note" *ngIf="truncatedContext">
-      Showing suggestions for the first 25 of {{ totalOverdueCount }} overdue tasks.
+      {{ i18n.t('aiOverdue.truncationNote', { total: totalOverdueCount }) }}
     </p>
 
     <section class="ai-modal-card" *ngIf="isLoading">
-      <p class="ai-modal-hint">Analyzing overdue tasks with Gemini...</p>
+      <p class="ai-modal-hint">{{ i18n.t('aiOverdue.loading') }}</p>
     </section>
 
     <section class="ai-modal-card" *ngIf="errorMessage">
@@ -26,7 +26,7 @@
         {{ errorMessage }}
       </ion-note>
       <ion-button fill="outline" expand="block" [disabled]="isLoading" (click)="loadProposals()">
-        Retry
+        {{ i18n.t('common.retry') }}
       </ion-button>
     </section>
 
@@ -36,7 +36,7 @@
           <ion-checkbox slot="start" [(ngModel)]="proposal.accepted"></ion-checkbox>
           <ion-label>
             <h2>{{ proposal.task.title }}</h2>
-            <p>Current: {{ proposal.task.dueDate || 'No date' }} · {{ proposal.task.priority }}</p>
+            <p>{{ formatCurrentMeta(proposal.task) }}</p>
           </ion-label>
         </ion-item>
 
@@ -44,7 +44,7 @@
 
         <div class="ai-date-row">
           <ion-item class="ai-modal-field">
-            <ion-label position="stacked">Suggested due date</ion-label>
+            <ion-label position="stacked">{{ i18n.t('aiOverdue.suggestedDueDate') }}</ion-label>
             <ion-input
               type="date"
               [min]="localToday"
@@ -52,18 +52,18 @@
             </ion-input>
           </ion-item>
           <ion-button fill="clear" size="small" (click)="clearSuggestedDueDate(proposal)">
-            Clear
+            {{ i18n.t('common.clear') }}
           </ion-button>
         </div>
 
         <ion-item class="ai-modal-field">
-          <ion-label position="stacked">Suggested priority</ion-label>
+          <ion-label position="stacked">{{ i18n.t('aiOverdue.suggestedPriority') }}</ion-label>
           <ion-select
             interface="popover"
             [interfaceOptions]="selectPopoverOptions"
             [(ngModel)]="proposal.suggestedPriority">
             <ion-select-option *ngFor="let p of taskPriorities" [value]="p">
-              {{ p }}
+              {{ getPriorityLabel(p) }}
             </ion-select-option>
           </ion-select>
         </ion-item>
@@ -72,10 +72,10 @@
 
     <div class="ai-modal-actions" *ngIf="!isLoading && proposals.length">
       <ion-button expand="block" [disabled]="selectedCount === 0 || isApplying" (click)="applySelected()">
-        {{ isApplying ? 'Applying...' : 'Apply Selected (' + selectedCount + ')' }}
+        {{ isApplying ? i18n.t('aiOverdue.applying') : i18n.t('aiOverdue.applySelected', { count: selectedCount }) }}
       </ion-button>
       <ion-button fill="clear" expand="block" [disabled]="isApplying" (click)="dismiss()">
-        Cancel
+        {{ i18n.t('common.cancel') }}
       </ion-button>
     </div>
   </main>

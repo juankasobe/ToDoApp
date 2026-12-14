@@ -1,6 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 
 import { Task } from '../../tasks/models/task.model';
+import { I18nService } from '../i18n/i18n.service';
 import {
   DAILY_SUMMARY_NOTIFICATION_ID,
   LOCAL_NOTIFICATIONS_GATEWAY,
@@ -154,5 +155,30 @@ describe('NotificationService', () => {
     await service.resyncAll([], { enabled: false, time: '09:00' }, now);
     expect(gateway.cancelAll).toHaveBeenCalledTimes(1);
     expect(gateway.schedule).not.toHaveBeenCalled();
+  });
+
+  it('localizes daily summary notification copy in Spanish when app language is es', async () => {
+    const i18n = TestBed.inject(I18nService);
+
+    try {
+      i18n.setLanguage('es');
+      await service.syncDailySummary(
+        { enabled: true, time: '08:30' },
+        [makeTask({ id: 'today-1', dueDate: '2026-12-14', completed: false })],
+        '2026-12-14',
+      );
+
+      expect(gateway.schedule).toHaveBeenCalledWith({
+        notifications: [
+          jasmine.objectContaining({
+            id: DAILY_SUMMARY_NOTIFICATION_ID,
+            title: 'Resumen diario de DoneDay',
+            body: 'Tienes 1 para hoy y 0 vencidas.',
+          }),
+        ],
+      });
+    } finally {
+      i18n.setLanguage('en');
+    }
   });
 });

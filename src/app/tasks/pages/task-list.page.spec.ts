@@ -5,6 +5,7 @@ import { IonicModule, ModalController } from '@ionic/angular';
 
 import { CategoryService } from '../../categories/services/category.service';
 import { AiAssistantService } from '../../core/ai/ai-assistant.service';
+import { I18nService } from '../../core/i18n/i18n.service';
 import { AiOverdueReviewModalComponent } from '../components/ai-overdue-review-modal.component';
 import { AiQuickCaptureModalComponent } from '../components/ai-quick-capture-modal.component';
 import { Task } from '../models/task.model';
@@ -876,5 +877,38 @@ describe('TaskListPage', () => {
       },
     });
     expect(service.list.calls.count()).toBe(listCallsBefore + 2);
+  });
+
+  it('renders Spanish section, priority, and status labels when language is es', async () => {
+    createPage({ snapshot: { data: { filterKind: 'all' }, paramMap: new Map() } as never });
+    const i18n = TestBed.inject(I18nService);
+    service.list.and.resolveTo([
+      {
+        id: 'today-1',
+        title: 'Comprar pan',
+        completed: false,
+        categoryId: null,
+        createdAt: '2026-07-15T10:00:00.000Z',
+        priority: 'high',
+        dueDate: '2026-07-15',
+      },
+    ]);
+
+    try {
+      i18n.setLanguage('es');
+      const fixture = TestBed.createComponent(TaskListPage);
+      const component = fixture.componentInstance;
+      spyOn(component, 'localToday').and.returnValue('2026-07-15');
+
+      await component.ionViewWillEnter();
+      fixture.detectChanges();
+
+      expect(component.pageTitle).toBe('Todas las tareas');
+      expect(fixture.nativeElement.textContent).toContain('Prioridad: alta');
+      expect(fixture.nativeElement.textContent).toContain('Estado: Pendiente');
+      expect(fixture.nativeElement.textContent).toContain('Hoy');
+    } finally {
+      i18n.setLanguage('en');
+    }
   });
 });

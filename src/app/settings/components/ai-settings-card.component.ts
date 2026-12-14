@@ -8,11 +8,13 @@ import {
   DEFAULT_AI_MODEL,
 } from '../../core/ai/ai-provider.port';
 import { SECRET_STORE_KEY, SecretStorePort } from '../../core/ai/secret-store.port';
+import { I18nService } from '../../core/i18n/i18n.service';
+import { TranslationKey } from '../../core/i18n/translations';
 import { AppSettingsService } from '../../core/settings/app-settings.service';
 
-export const AI_MODEL_LABELS: Record<AiModelId, string> = {
-  'gemini-4-hydrogen': 'Gemini 4 Hydrogen (Recommended)',
-  'gemini-3.5-flash-lite': 'Gemini 3.5 Flash Lite (Fast)',
+export const AI_MODEL_LABEL_KEYS: Record<AiModelId, TranslationKey> = {
+  'gemini-4-hydrogen': 'aiSettings.model.hydrogen',
+  'gemini-3.5-flash-lite': 'aiSettings.model.flashLite',
 };
 
 @Component({
@@ -25,14 +27,12 @@ export class AiSettingsCardComponent implements OnInit {
   private readonly appSettingsService = inject(AppSettingsService);
   private readonly secretStore = inject(SecretStorePort);
   private readonly aiProvider = inject(AiProviderPort);
+  readonly i18n = inject(I18nService);
 
   readonly selectPopoverOptions = {
     cssClass: 'doneday-select-popover',
   };
-  readonly modelOptions = AI_MODELS.map((id) => ({
-    id,
-    label: AI_MODEL_LABELS[id],
-  }));
+  readonly modelIds = AI_MODELS;
 
   aiConsentEnabled = false;
   selectedModel: AiModelId = DEFAULT_AI_MODEL;
@@ -47,12 +47,16 @@ export class AiSettingsCardComponent implements OnInit {
 
   get keyStatusLabel(): string {
     if (!this.hasStoredKey) {
-      return 'Not configured';
+      return this.i18n.t('aiSettings.keyStatus.notConfigured');
     }
 
-    return this.isHardwareBacked
-      ? 'Stored in Android Keystore'
-      : 'Stored in browser (not hardware-backed)';
+    return this.i18n.t(
+      this.isHardwareBacked ? 'aiSettings.keyStatus.keystore' : 'aiSettings.keyStatus.browser',
+    );
+  }
+
+  getModelLabel(model: AiModelId): string {
+    return this.i18n.t(AI_MODEL_LABEL_KEYS[model]);
   }
 
   async ngOnInit(): Promise<void> {
@@ -72,7 +76,7 @@ export class AiSettingsCardComponent implements OnInit {
       this.hasStoredKey = hasKey;
       this.isHardwareBacked = isHardwareBacked;
     } catch {
-      this.errorMessage = 'Could not load AI settings.';
+      this.errorMessage = this.i18n.t('aiSettings.error.load');
     }
   }
 
@@ -97,10 +101,10 @@ export class AiSettingsCardComponent implements OnInit {
       this.aiConsentEnabled = saved.consent.enabled;
       this.selectedModel = saved.model;
       this.statusMessage = saved.consent.enabled
-        ? `AI assistant enabled (${AI_MODEL_LABELS[saved.model]}).`
-        : 'AI assistant disabled.';
+        ? this.i18n.t('aiSettings.status.enabled', { model: this.getModelLabel(saved.model) })
+        : this.i18n.t('aiSettings.status.disabled');
     } catch {
-      this.errorMessage = 'Could not save AI preferences.';
+      this.errorMessage = this.i18n.t('aiSettings.error.savePreferences');
     } finally {
       this.isSavingSettings = false;
     }
@@ -114,7 +118,7 @@ export class AiSettingsCardComponent implements OnInit {
     const candidate = this.apiKeyInput.trim();
     if (!candidate) {
       this.statusMessage = '';
-      this.errorMessage = 'Enter your Gemini API key before saving.';
+      this.errorMessage = this.i18n.t('aiSettings.error.emptyKey');
       return;
     }
 
@@ -127,11 +131,11 @@ export class AiSettingsCardComponent implements OnInit {
       this.apiKeyInput = '';
       this.hasStoredKey = true;
       this.isHardwareBacked = await this.secretStore.isHardwareBacked();
-      this.statusMessage = this.isHardwareBacked
-        ? 'Gemini API key saved in Android Keystore.'
-        : 'Gemini API key saved in browser storage (not hardware-backed).';
+      this.statusMessage = this.i18n.t(
+        this.isHardwareBacked ? 'aiSettings.status.keySavedKeystore' : 'aiSettings.status.keySavedBrowser',
+      );
     } catch {
-      this.errorMessage = 'Could not save API key.';
+      this.errorMessage = this.i18n.t('aiSettings.error.saveKey');
     } finally {
       this.isManagingKey = false;
     }
@@ -150,9 +154,9 @@ export class AiSettingsCardComponent implements OnInit {
       await this.secretStore.deleteSecret(SECRET_STORE_KEY.AI_API_KEY);
       this.apiKeyInput = '';
       this.hasStoredKey = false;
-      this.statusMessage = 'Gemini API key removed from secure storage.';
+      this.statusMessage = this.i18n.t('aiSettings.status.keyRemoved');
     } catch {
-      this.errorMessage = 'Could not remove API key.';
+      this.errorMessage = this.i18n.t('aiSettings.error.removeKey');
     } finally {
       this.isManagingKey = false;
     }
@@ -165,7 +169,7 @@ export class AiSettingsCardComponent implements OnInit {
 
     if (!this.hasStoredKey) {
       this.statusMessage = '';
-      this.errorMessage = 'Save a Gemini API key before testing the connection.';
+      this.errorMessage = this.i18n.t('aiSettings.error.noKeyForTest');
       return;
     }
 
@@ -175,7 +179,9 @@ export class AiSettingsCardComponent implements OnInit {
 
     try {
       await this.aiProvider.testConnection(this.selectedModel);
-      this.statusMessage = `Connection verified with ${AI_MODEL_LABELS[this.selectedModel]}.`;
+      this.statusMessage = this.i18n.t('aiSettings.status.connectionVerified', {
+        model: this.getModelLabel(this.selectedModel),
+      });
     } catch (error) {
       this.errorMessage = this.describeProviderError(error);
     } finally {
@@ -188,17 +194,17 @@ export class AiSettingsCardComponent implements OnInit {
 
     switch (code) {
       case AI_PROVIDER_ERROR_CODE.NOT_CONFIGURED:
-        return 'Save a Gemini API key before testing the connection.';
+        return this.i18n.t('aiSettings.error.noKeyForTest');
       case AI_PROVIDER_ERROR_CODE.OFFLINE:
-        return 'Device is offline. Connect to the internet to test Gemini.';
+        return this.i18n.t('aiSettings.error.offline');
       case AI_PROVIDER_ERROR_CODE.INVALID_API_KEY:
-        return 'Gemini rejected this API key. Check the key in Google AI Studio.';
+        return this.i18n.t('aiSettings.error.invalidKey');
       case AI_PROVIDER_ERROR_CODE.RATE_LIMITED:
-        return 'Gemini rate limit reached. Try again in a moment.';
+        return this.i18n.t('aiSettings.error.rateLimited');
       case AI_PROVIDER_ERROR_CODE.TIMEOUT:
-        return 'Connection to Gemini timed out. Try again.';
+        return this.i18n.t('aiSettings.error.timeout');
       default:
-        return 'Could not connect to Gemini. Check your network and API key.';
+        return this.i18n.t('aiSettings.error.generic');
     }
   }
 }

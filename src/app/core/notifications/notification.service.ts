@@ -3,6 +3,7 @@ import { Capacitor } from '@capacitor/core';
 import { LocalNotifications, ScheduleOptions } from '@capacitor/local-notifications';
 
 import { Task, isDailySummaryTime, isTaskReminderAt } from '../../tasks/models/task.model';
+import { I18nService } from '../i18n/i18n.service';
 import { DailySummarySettings } from '../settings/app-settings.service';
 
 export type NotificationPermissionState = 'granted' | 'denied' | 'prompt' | 'unsupported';
@@ -87,6 +88,7 @@ function localTodayIso(now = new Date()): string {
 @Injectable({ providedIn: 'root' })
 export class NotificationService {
   private readonly gateway = inject(LOCAL_NOTIFICATIONS_GATEWAY);
+  private readonly i18n = inject(I18nService);
 
   async checkPermissionStatus(): Promise<NotificationPermissionState> {
     if (!this.gateway.isSupported()) {
@@ -139,7 +141,7 @@ export class NotificationService {
       notifications: [
         {
           id,
-          title: 'DoneDay Reminder',
+          title: this.i18n.t('notifications.taskTitle'),
           body: task.title,
           schedule: { at: scheduleDate, allowWhileIdle: true },
           isExactNotification: false,
@@ -173,14 +175,14 @@ export class NotificationService {
     const overdueCount = openTasks.filter((task) => task.dueDate !== null && task.dueDate < today).length;
 
     const body = todayCount === 0 && overdueCount === 0
-      ? 'No overdue or due-today tasks. Stay on top of your day!'
-      : `You have ${todayCount} due today and ${overdueCount} overdue.`;
+      ? this.i18n.t('notifications.dailyEmpty')
+      : this.i18n.t('notifications.dailyCounts', { todayCount, overdueCount });
 
     await this.gateway.schedule({
       notifications: [
         {
           id: DAILY_SUMMARY_NOTIFICATION_ID,
-          title: 'DoneDay Daily Summary',
+          title: this.i18n.t('notifications.dailyTitle'),
           body,
           schedule: {
             on: { hour, minute },

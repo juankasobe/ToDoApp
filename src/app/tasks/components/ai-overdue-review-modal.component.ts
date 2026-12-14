@@ -5,7 +5,9 @@ import { Category } from '../../categories/models/category.model';
 import { AiAssistantService, OverdueReviewProposal } from '../../core/ai/ai-assistant.service';
 import { AI_PROVIDER_ERROR_CODE } from '../../core/ai/ai-provider.port';
 import { AI_SECURITY_ERROR_CODE } from '../../core/ai/ai-security.guard';
-import { TASK_PRIORITIES, Task } from '../models/task.model';
+import { I18nService } from '../../core/i18n/i18n.service';
+import { TranslationKey } from '../../core/i18n/translations';
+import { TASK_PRIORITIES, Task, TaskPriority } from '../models/task.model';
 import { TaskService } from '../services/task.service';
 
 @Component({
@@ -22,6 +24,7 @@ export class AiOverdueReviewModalComponent implements OnInit {
   private readonly aiAssistantService = inject(AiAssistantService);
   private readonly taskService = inject(TaskService);
   private readonly modalController = inject(ModalController);
+  readonly i18n = inject(I18nService);
 
   readonly taskPriorities = TASK_PRIORITIES;
   readonly selectPopoverOptions = {
@@ -37,6 +40,17 @@ export class AiOverdueReviewModalComponent implements OnInit {
 
   get selectedCount(): number {
     return this.proposals.filter((item) => item.accepted).length;
+  }
+
+  getPriorityLabel(priority: TaskPriority): string {
+    return this.i18n.t(`common.priority.${priority}` as TranslationKey);
+  }
+
+  formatCurrentMeta(task: Task): string {
+    return this.i18n.t('aiOverdue.currentLine', {
+      dueDate: task.dueDate || this.i18n.t('aiOverdue.noDate'),
+      priority: this.getPriorityLabel(task.priority),
+    });
   }
 
   async ngOnInit(): Promise<void> {
@@ -99,8 +113,8 @@ export class AiOverdueReviewModalComponent implements OnInit {
       await this.modalController.dismiss({ updatedCount });
     } catch {
       this.errorMessage = updatedCount > 0
-        ? `Updated ${updatedCount} task(s), then encountered an error on the next item.`
-        : 'Could not update the selected overdue tasks. Check the proposed dates and try again.';
+        ? this.i18n.t('aiOverdue.error.partialApply', { count: updatedCount })
+        : this.i18n.t('aiOverdue.error.applyFailed');
     } finally {
       this.isApplying = false;
     }
@@ -115,22 +129,22 @@ export class AiOverdueReviewModalComponent implements OnInit {
 
     switch (code) {
       case 'no-overdue-tasks':
-        return 'There are no open overdue tasks to review.';
+        return this.i18n.t('aiOverdue.error.none');
       case AI_SECURITY_ERROR_CODE.CONSENT_REQUIRED:
       case AI_PROVIDER_ERROR_CODE.NOT_CONFIGURED:
-        return 'Enable AI and save your Gemini API key in Settings first.';
+        return this.i18n.t('aiOverdue.error.notConfigured');
       case AI_SECURITY_ERROR_CODE.SECRET_LEAK_DETECTED:
-        return 'A task title contains a secret token pattern and was blocked for safety.';
+        return this.i18n.t('aiOverdue.error.secretLeak');
       case AI_PROVIDER_ERROR_CODE.OFFLINE:
-        return 'Device is offline. Connect to the internet to review overdue tasks with AI.';
+        return this.i18n.t('aiOverdue.error.offline');
       case AI_PROVIDER_ERROR_CODE.INVALID_API_KEY:
-        return 'Gemini rejected your API key. Update it in Settings.';
+        return this.i18n.t('aiOverdue.error.invalidKey');
       case AI_PROVIDER_ERROR_CODE.RATE_LIMITED:
-        return 'Gemini rate limit reached. Try again in a moment.';
+        return this.i18n.t('aiOverdue.error.rateLimited');
       case AI_PROVIDER_ERROR_CODE.TIMEOUT:
-        return 'Gemini timed out while reviewing overdue tasks. Try again.';
+        return this.i18n.t('aiOverdue.error.timeout');
       default:
-        return 'Could not generate overdue suggestions. Try again later.';
+        return this.i18n.t('aiOverdue.error.generic');
     }
   }
 }

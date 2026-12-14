@@ -29,23 +29,8 @@
   width: 100%;
 }
 
-.settings-shell > *,
-.settings-card > * {
+.settings-shell > * {
   min-width: 0;
-}
-
-.settings-card {
-  background: rgba(33, 24, 63, 0.94);
-  border: 1px solid rgba(158, 217, 255, 0.3);
-  border-radius: 1rem;
-  box-sizing: border-box;
-  display: grid;
-  gap: 0.875rem;
-  grid-template-columns: minmax(0, 1fr);
-  max-width: 100%;
-  min-width: 0;
-  padding: 1rem;
-  width: 100%;
 }
 
 .settings-card h2,
@@ -64,49 +49,11 @@
 
 .settings-actions,
 .settings-confirm-actions {
-  box-sizing: border-box;
-  display: grid;
   gap: 0.625rem;
-  grid-template-columns: minmax(0, 1fr);
-  max-width: 100%;
-  min-width: 0;
-  width: 100%;
-}
-
-.settings-file-picker {
-  align-items: center;
-  background: rgba(43, 29, 75, 0.96);
-  border: 1px solid rgba(201, 192, 217, 0.3);
-  border-radius: 0.875rem;
-  box-sizing: border-box;
-  color: #f8f4ff;
-  cursor: pointer;
-  display: grid;
-  font-weight: 700;
-  gap: 0.35rem;
-  grid-template-columns: minmax(0, 1fr);
-  max-width: 100%;
-  min-height: 2.75rem;
-  min-width: 0;
-  padding: 0.75rem 0.875rem;
-  width: 100%;
 }
 
 .settings-file-picker input {
-  box-sizing: border-box;
   color: #c9c0d9;
-  font-size: 0.875rem;
-  max-width: 100%;
-  min-width: 0;
-  overflow: hidden;
-  width: 100%;
-}
-
-.settings-status {
-  color: #9ed9ff;
-  font-weight: 700;
-  margin: 0;
-  overflow-wrap: anywhere;
 }
 
 .settings-confirm {
@@ -117,20 +64,8 @@
   display: grid;
   gap: 0.75rem;
   grid-template-columns: minmax(0, 1fr);
-  max-width: 100%;
   min-width: 0;
   padding: 0.875rem;
-  width: 100%;
-}
-
-.settings-row {
-  --background: rgba(43, 29, 75, 0.96);
-  --border-color: transparent;
-  --color: #f8f4ff;
-  border: 1px solid rgba(201, 192, 217, 0.3);
-  border-radius: 0.875rem;
-  max-width: 100%;
-  min-width: 0;
   width: 100%;
 }
 

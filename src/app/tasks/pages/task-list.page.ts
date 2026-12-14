@@ -5,6 +5,8 @@ import { ModalController } from '@ionic/angular';
 import { Category } from '../../categories/models/category.model';
 import { CategoryService } from '../../categories/services/category.service';
 import { AiAssistantService } from '../../core/ai/ai-assistant.service';
+import { I18nService } from '../../core/i18n/i18n.service';
+import { TranslationKey } from '../../core/i18n/translations';
 import { AiOverdueReviewModalComponent } from '../components/ai-overdue-review-modal.component';
 import { AiQuickCaptureModalComponent } from '../components/ai-quick-capture-modal.component';
 import { Task } from '../models/task.model';
@@ -49,13 +51,15 @@ export class TaskListPage {
     cssClass: 'doneday-select-popover',
   };
 
-  readonly dueDateFilterOptions: ReadonlyArray<{ value: DueDateFilter; label: string }> = [
-    { value: 'all', label: 'All' },
-    { value: 'overdue', label: 'Overdue' },
-    { value: 'today', label: 'Today' },
-    { value: 'upcoming', label: 'Upcoming' },
-    { value: 'none', label: 'No due date' },
-  ];
+  get dueDateFilterOptions(): ReadonlyArray<{ value: DueDateFilter; label: string }> {
+    return [
+      { value: 'all', label: this.i18n.t('tasks.filter.all') },
+      { value: 'overdue', label: this.i18n.t('tasks.filter.overdue') },
+      { value: 'today', label: this.i18n.t('tasks.filter.today') },
+      { value: 'upcoming', label: this.i18n.t('tasks.filter.upcoming') },
+      { value: 'none', label: this.i18n.t('tasks.filter.none') },
+    ];
+  }
 
   private readonly taskService = inject(TaskService);
   private readonly categoryService = inject(CategoryService);
@@ -63,6 +67,7 @@ export class TaskListPage {
   private readonly route = inject(ActivatedRoute);
   private readonly aiAssistantService = inject(AiAssistantService, { optional: true });
   private readonly modalController = inject(ModalController);
+  readonly i18n = inject(I18nService);
 
   get dueDateFilter(): DueDateFilter {
     return this.filterState.getDueDateFilter();
@@ -139,7 +144,7 @@ export class TaskListPage {
       await this.taskService.setCompleted(task.id, !task.completed);
       await this.loadTasks();
     } catch {
-      this.errorMessage = 'Task could not be updated. Try again.';
+      this.errorMessage = this.i18n.t('tasks.error.update');
     }
   }
 
@@ -150,7 +155,7 @@ export class TaskListPage {
       await this.taskService.delete(task.id);
       await this.loadTasks();
     } catch {
-      this.errorMessage = 'Task could not be deleted. Try again.';
+      this.errorMessage = this.i18n.t('tasks.error.delete');
     }
   }
 
@@ -169,7 +174,7 @@ export class TaskListPage {
       this.pageTitle = this.resolveTitle(filter);
       await this.refreshAiAvailability();
     } catch {
-      this.errorMessage = 'Tasks could not be loaded. Try again.';
+      this.errorMessage = this.i18n.t('tasks.error.load');
     }
   }
 
@@ -226,7 +231,11 @@ export class TaskListPage {
   }
 
   getCategoryName(categoryId: string): string {
-    return this.categories.find((category) => category.id === categoryId)?.name ?? 'Unknown category';
+    return this.categories.find((category) => category.id === categoryId)?.name ?? this.i18n.t('tasks.unknownCategory');
+  }
+
+  getSectionLabel(section: TaskSection): string {
+    return this.i18n.t(`tasks.section.${section.key}` as TranslationKey);
   }
 
   getTaskEditLink(task: Task): string {
@@ -234,15 +243,16 @@ export class TaskListPage {
   }
 
   getPriorityLabel(task: Task): string {
-    return `Priority: ${task.priority}`;
+    const localizedPriority = this.i18n.t(`common.priority.${task.priority}` as TranslationKey);
+    return this.i18n.t('tasks.priorityLine', { value: localizedPriority });
   }
 
   getDueDateLabel(task: Task): string | null {
-    return task.dueDate ? `Due: ${task.dueDate}` : null;
+    return task.dueDate ? this.i18n.t('tasks.dueLine', { date: task.dueDate }) : null;
   }
 
   getReminderLabel(task: Task): string | null {
-    return task.reminderAt ? `Reminder: ${task.reminderAt.replace('T', ' ')}` : null;
+    return task.reminderAt ? this.i18n.t('tasks.reminderLine', { time: task.reminderAt.replace('T', ' ') }) : null;
   }
 
   isTaskOverdue(task: Task): boolean {
@@ -290,13 +300,13 @@ export class TaskListPage {
 
   private resolveTitle(filter: TaskFilter): string {
     if (filter.kind === 'uncategorized') {
-      return 'Uncategorized';
+      return this.i18n.t('menu.uncategorized');
     }
 
     if (filter.kind === 'category') {
       return this.getCategoryName(filter.categoryId);
     }
 
-    return 'All Tasks';
+    return this.i18n.t('menu.allTasks');
   }
 }

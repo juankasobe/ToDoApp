@@ -5,8 +5,10 @@ import { Category } from '../../categories/models/category.model';
 import { AiAssistantService, QuickCaptureDraft } from '../../core/ai/ai-assistant.service';
 import { AI_PROVIDER_ERROR_CODE } from '../../core/ai/ai-provider.port';
 import { AI_SECURITY_ERROR_CODE } from '../../core/ai/ai-security.guard';
+import { I18nService } from '../../core/i18n/i18n.service';
+import { TranslationKey } from '../../core/i18n/translations';
 import { NotificationService } from '../../core/notifications/notification.service';
-import { TASK_PRIORITIES } from '../models/task.model';
+import { TASK_PRIORITIES, TaskPriority } from '../models/task.model';
 import { TaskService } from '../services/task.service';
 
 @Component({
@@ -22,6 +24,7 @@ export class AiQuickCaptureModalComponent {
   private readonly taskService = inject(TaskService);
   private readonly notificationService = inject(NotificationService);
   private readonly modalController = inject(ModalController);
+  readonly i18n = inject(I18nService);
 
   readonly taskPriorities = TASK_PRIORITIES;
   readonly selectPopoverOptions = {
@@ -34,6 +37,10 @@ export class AiQuickCaptureModalComponent {
   isSaving = false;
   errorMessage = '';
 
+  getPriorityLabel(priority: TaskPriority): string {
+    return this.i18n.t(`common.priority.${priority}` as TranslationKey);
+  }
+
   async generateDraft(): Promise<void> {
     if (this.isGenerating || this.isSaving) {
       return;
@@ -41,7 +48,7 @@ export class AiQuickCaptureModalComponent {
 
     const phrase = this.promptText.trim();
     if (!phrase) {
-      this.errorMessage = 'Describe the task you want to create.';
+      this.errorMessage = this.i18n.t('aiQuickCapture.error.emptyPrompt');
       return;
     }
 
@@ -76,7 +83,7 @@ export class AiQuickCaptureModalComponent {
 
     const title = this.draft.title.trim();
     if (!title) {
-      this.errorMessage = 'Enter a task title.';
+      this.errorMessage = this.i18n.t('aiQuickCapture.error.emptyTitle');
       return;
     }
 
@@ -98,7 +105,7 @@ export class AiQuickCaptureModalComponent {
 
       await this.modalController.dismiss({ created: true });
     } catch {
-      this.errorMessage = 'Could not create task. Check the fields and try again.';
+      this.errorMessage = this.i18n.t('aiQuickCapture.error.createFailed');
     } finally {
       this.isSaving = false;
     }
@@ -114,21 +121,21 @@ export class AiQuickCaptureModalComponent {
     switch (code) {
       case AI_SECURITY_ERROR_CODE.CONSENT_REQUIRED:
       case AI_PROVIDER_ERROR_CODE.NOT_CONFIGURED:
-        return 'Enable AI and save your Gemini API key in Settings first.';
+        return this.i18n.t('aiQuickCapture.error.notConfigured');
       case AI_SECURITY_ERROR_CODE.SECRET_LEAK_DETECTED:
-        return 'Remove sensitive API key tokens from your prompt before sending.';
+        return this.i18n.t('aiQuickCapture.error.secretLeak');
       case AI_SECURITY_ERROR_CODE.PAYLOAD_TOO_LARGE:
-        return 'Prompt or categories exceed the safe request size limit.';
+        return this.i18n.t('aiQuickCapture.error.payloadTooLarge');
       case AI_PROVIDER_ERROR_CODE.OFFLINE:
-        return 'Device is offline. Connect to the internet or create the task manually.';
+        return this.i18n.t('aiQuickCapture.error.offline');
       case AI_PROVIDER_ERROR_CODE.INVALID_API_KEY:
-        return 'Gemini rejected your API key. Update it in Settings.';
+        return this.i18n.t('aiQuickCapture.error.invalidKey');
       case AI_PROVIDER_ERROR_CODE.RATE_LIMITED:
-        return 'Gemini rate limit reached. Wait a moment and try again.';
+        return this.i18n.t('aiQuickCapture.error.rateLimited');
       case AI_PROVIDER_ERROR_CODE.TIMEOUT:
-        return 'Gemini timed out. Try again.';
+        return this.i18n.t('aiQuickCapture.error.timeout');
       default:
-        return 'Could not draft task from prompt. Try rephrasing or add it manually.';
+        return this.i18n.t('aiQuickCapture.error.generic');
     }
   }
 }

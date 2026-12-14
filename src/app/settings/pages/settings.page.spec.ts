@@ -7,6 +7,7 @@ import { BackupFileService } from '../../core/backup/backup-file.service';
 import { BACKUP_ERROR_CODE } from '../../core/backup/backup.model';
 import { BackupService } from '../../core/backup/backup.service';
 import { TaskRepository } from '../../core/data-access/task.repository';
+import { I18nService } from '../../core/i18n/i18n.service';
 import { NotificationService } from '../../core/notifications/notification.service';
 import { AppSettingsService } from '../../core/settings/app-settings.service';
 import { SettingsPage } from './settings.page';
@@ -17,6 +18,7 @@ describe('SettingsPage', () => {
   let appSettingsService: jasmine.SpyObj<AppSettingsService>;
   let notificationService: jasmine.SpyObj<NotificationService>;
   let taskRepository: jasmine.SpyObj<TaskRepository>;
+  let i18nService: I18nService;
 
   beforeEach(() => {
     backupService = jasmine.createSpyObj<BackupService>('BackupService', [
@@ -29,6 +31,8 @@ describe('SettingsPage', () => {
     appSettingsService = jasmine.createSpyObj<AppSettingsService>('AppSettingsService', [
       'getDailySummarySettings',
       'saveDailySummarySettings',
+      'getAppLanguage',
+      'saveAppLanguage',
     ]);
     notificationService = jasmine.createSpyObj<NotificationService>('NotificationService', [
       'requestPermission',
@@ -38,6 +42,8 @@ describe('SettingsPage', () => {
 
     appSettingsService.getDailySummarySettings.and.resolveTo({ enabled: false, time: '09:00' });
     appSettingsService.saveDailySummarySettings.and.callFake(async (settings) => settings);
+    appSettingsService.getAppLanguage.and.resolveTo(null);
+    appSettingsService.saveAppLanguage.and.callFake(async (language) => language);
     notificationService.requestPermission.and.resolveTo('granted');
     notificationService.syncDailySummary.and.resolveTo();
     taskRepository.list.and.resolveTo([]);
@@ -54,6 +60,8 @@ describe('SettingsPage', () => {
       ],
       schemas: [CUSTOM_ELEMENTS_SCHEMA],
     });
+    i18nService = TestBed.inject(I18nService);
+    i18nService.setLanguage('en');
   });
 
   it('exports backup JSON with a dated filename and shows status feedback for web and native share', async () => {
@@ -215,5 +223,22 @@ describe('SettingsPage', () => {
 
     expect(styles).toContain('minmax(0, 1fr)');
     expect(styles).toContain('min-width: 0');
+  });
+
+  it('switches language to Spanish, persists preference, and updates UI strings cleanly', async () => {
+    const fixture = TestBed.createComponent(SettingsPage);
+    const page = fixture.componentInstance;
+
+    try {
+      await page.onLanguageChanged('es');
+      fixture.detectChanges();
+
+      expect(appSettingsService.saveAppLanguage).toHaveBeenCalledWith('es');
+      expect(i18nService.language).toBe('es');
+      expect(page.languageStatusMessage).toBe('Idioma actualizado.');
+      expect(fixture.nativeElement.querySelector('ion-title').textContent.trim()).toBe('Configuración');
+    } finally {
+      i18nService.setLanguage('en');
+    }
   });
 });

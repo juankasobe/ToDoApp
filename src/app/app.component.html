@@ -2,18 +2,18 @@
   <ng-container *ngIf="startupErrorMessage; else appShell">
     <ion-header>
       <ion-toolbar>
-        <ion-title>DoneDay</ion-title>
+        <ion-title>{{ i18n.t('common.appName') }}</ion-title>
       </ion-toolbar>
     </ion-header>
 
     <ion-content class="ion-padding">
       <ion-card>
         <ion-card-header>
-          <ion-card-title>Local storage unavailable</ion-card-title>
+          <ion-card-title>{{ i18n.t('app.storageUnavailable') }}</ion-card-title>
         </ion-card-header>
         <ion-card-content>
           <p>{{ startupErrorMessage }}</p>
-          <ion-button expand="block" (click)="retryStartup()">Try Again</ion-button>
+          <ion-button expand="block" (click)="retryStartup()">{{ i18n.t('app.tryAgain') }}</ion-button>
         </ion-card-content>
       </ion-card>
     </ion-content>
@@ -23,7 +23,7 @@
     <ion-menu contentId="main-content" class="menu-shell" (ionWillOpen)="onMenuWillOpen()">
     <ion-header class="menu-shell__header">
       <ion-toolbar>
-        <ion-title>DoneDay</ion-title>
+        <ion-title>{{ i18n.t('common.appName') }}</ion-title>
       </ion-toolbar>
     </ion-header>
 
@@ -43,20 +43,20 @@
       </ion-list>
 
       <ion-list class="menu-list menu-list--manage">
-        <ion-list-header>Manage</ion-list-header>
+        <ion-list-header>{{ i18n.t('menu.manage') }}</ion-list-header>
         <ion-menu-toggle auto-hide="false">
           <ion-item button class="menu-link" routerLink="/tasks/new" routerDirection="forward" routerLinkActive="menu-link--active" [routerLinkActiveOptions]="{ exact: true }">
-            <ion-label>New Task</ion-label>
+            <ion-label>{{ i18n.t('menu.newTask') }}</ion-label>
           </ion-item>
         </ion-menu-toggle>
         <ion-menu-toggle auto-hide="false">
           <ion-item button class="menu-link" routerLink="/categories" routerDirection="forward" routerLinkActive="menu-link--active" [routerLinkActiveOptions]="{ exact: true }">
-            <ion-label>Categories</ion-label>
+            <ion-label>{{ i18n.t('menu.categories') }}</ion-label>
           </ion-item>
         </ion-menu-toggle>
         <ion-menu-toggle auto-hide="false">
           <ion-item button class="menu-link" routerLink="/settings" routerDirection="forward" routerLinkActive="menu-link--active" [routerLinkActiveOptions]="{ exact: true }">
-            <ion-label>Settings</ion-label>
+            <ion-label>{{ i18n.t('menu.settings') }}</ion-label>
           </ion-item>
         </ion-menu-toggle>
       </ion-list>

@@ -4,6 +4,8 @@ import { BackupFileService } from '../../core/backup/backup-file.service';
 import { BACKUP_ERROR_CODE } from '../../core/backup/backup.model';
 import { BackupService } from '../../core/backup/backup.service';
 import { TaskRepository } from '../../core/data-access/task.repository';
+import { I18nService } from '../../core/i18n/i18n.service';
+import { APP_LANGUAGES, AppLanguage } from '../../core/i18n/translations';
 import { NotificationService } from '../../core/notifications/notification.service';
 import { AppSettingsService, DEFAULT_DAILY_SUMMARY_SETTINGS } from '../../core/settings/app-settings.service';
 import { AiSettingsCardComponent } from '../components/ai-settings-card.component';
@@ -28,7 +30,19 @@ export class SettingsPage {
   private readonly appSettingsService = inject(AppSettingsService);
   private readonly notificationService = inject(NotificationService);
   private readonly taskRepository = inject(TaskRepository);
+  readonly i18n = inject(I18nService);
 
+  readonly selectPopoverOptions = {
+    cssClass: 'doneday-select-popover',
+  };
+  readonly languageOptions: ReadonlyArray<{ code: AppLanguage; labelKey: 'settings.language.option.en' | 'settings.language.option.es' }> = [
+    { code: APP_LANGUAGES[0], labelKey: 'settings.language.option.en' },
+    { code: APP_LANGUAGES[1], labelKey: 'settings.language.option.es' },
+  ];
+
+  selectedLanguage: AppLanguage = this.i18n.language;
+  languageStatusMessage = '';
+  languageErrorMessage = '';
   isExporting = false;
   isRestoring = false;
   isSavingNotifications = false;
@@ -42,8 +56,46 @@ export class SettingsPage {
   pendingRestoreSummary: PendingRestoreSummary | null = null;
 
   async ionViewWillEnter(): Promise<void> {
+    await this.loadLanguageSettings();
     await this.loadNotificationSettings();
     await this.aiSettingsCard?.reload();
+  }
+
+  async loadLanguageSettings(): Promise<void> {
+    try {
+      const saved = typeof this.appSettingsService.getAppLanguage === 'function'
+        ? await this.appSettingsService.getAppLanguage()
+        : null;
+      const effective = saved ?? this.i18n.language;
+      this.selectedLanguage = effective;
+      this.i18n.setLanguage(effective);
+    } catch {
+      this.selectedLanguage = this.i18n.language;
+    }
+  }
+
+  async onLanguageChanged(language: AppLanguage = this.selectedLanguage): Promise<void> {
+    this.languageStatusMessage = '';
+    this.languageErrorMessage = '';
+
+    try {
+      if (typeof this.appSettingsService.saveAppLanguage === 'function') {
+        await this.appSettingsService.saveAppLanguage(language);
+      }
+      this.selectedLanguage = language;
+      this.i18n.setLanguage(language);
+      this.languageStatusMessage = this.i18n.t('settings.language.saved');
+
+      if (this.dailySummaryEnabled) {
+        const tasks = await this.taskRepository.list();
+        await this.notificationService.syncDailySummary(
+          { enabled: this.dailySummaryEnabled, time: this.dailySummaryTime },
+          tasks,
+        ).catch(() => undefined);
+      }
+    } catch {
+      this.languageErrorMessage = this.i18n.t('settings.language.error');
+    }
   }
 
   async loadNotificationSettings(): Promise<void> {
@@ -52,7 +104,7 @@ export class SettingsPage {
       this.dailySummaryEnabled = settings.enabled;
       this.dailySummaryTime = settings.time;
     } catch {
-      this.notificationErrorMessage = 'Could not load notification settings.';
+      this.notificationErrorMessage = this.i18n.t('settings.notifications.error.load');
     }
   }
 
@@ -69,8 +121,7 @@ export class SettingsPage {
       if (this.dailySummaryEnabled) {
         const permission = await this.notificationService.requestPermission();
         if (permission !== 'granted' && permission !== 'unsupported') {
-          this.notificationErrorMessage =
-            'Notification permission was not granted. Enable notifications in Android settings.';
+          this.notificationErrorMessage = this.i18n.t('settings.notifications.error.permission');
           return;
         }
       }
@@ -83,13 +134,13 @@ export class SettingsPage {
       await this.notificationService.syncDailySummary(saved, tasks);
 
       this.notificationStatusMessage = saved.enabled
-        ? `Daily summary enabled for ${saved.time}.`
-        : 'Daily summary disabled.';
+        ? this.i18n.t('settings.notifications.enabledStatus', { time: saved.time })
+        : this.i18n.t('settings.notifications.disabledStatus');
     } catch (error) {
       this.notificationErrorMessage =
         error instanceof Error && error.message === 'invalid-daily-summary-time'
-          ? 'Enter a valid summary time (HH:mm).'
-          : 'Could not save notification settings.';
+          ? this.i18n.t('settings.notifications.error.invalidTime')
+          : this.i18n.t('settings.notifications.error.save');
     } finally {
       this.isSavingNotifications = false;
     }
@@ -109,10 +160,10 @@ export class SettingsPage {
       const filename = `doneday-backup-${this.formatLocalDate()}.json`;
       const mode = await this.backupFileService.exportJsonFile(filename, json);
       this.statusMessage = mode === 'shared'
-        ? `Backup ready to save or share (${filename}).`
-        : `Backup exported to ${filename}.`;
+        ? this.i18n.t('settings.backup.shared', { filename })
+        : this.i18n.t('settings.backup.exported', { filename });
     } catch {
-      this.errorMessage = 'Could not export backup. Please try again.';
+      this.errorMessage = this.i18n.t('settings.backup.error.export');
     } finally {
       this.isExporting = false;
     }
@@ -132,7 +183,7 @@ export class SettingsPage {
     } catch {
       this.clearPendingRestore();
       this.statusMessage = '';
-      this.errorMessage = 'Could not read the selected backup file.';
+      this.errorMessage = this.i18n.t('settings.backup.error.readFile');
     } finally {
       if (input) {
         input.value = '';
@@ -172,7 +223,10 @@ export class SettingsPage {
       this.clearPendingRestore();
       await this.loadNotificationSettings();
       await this.aiSettingsCard?.reload();
-      this.statusMessage = `Restored ${summary.categoriesCount} categories and ${summary.tasksCount} tasks.`;
+      this.statusMessage = this.i18n.t('settings.backup.restored', {
+        categories: summary.categoriesCount,
+        tasks: summary.tasksCount,
+      });
     } catch (error) {
       this.errorMessage = this.describeBackupError(error);
     } finally {
@@ -183,7 +237,7 @@ export class SettingsPage {
   cancelRestore(): void {
     this.clearPendingRestore();
     this.errorMessage = '';
-    this.statusMessage = 'Restore cancelled. Existing data was not modified.';
+    this.statusMessage = this.i18n.t('settings.backup.cancelled');
   }
 
   protected readFileText(file: File): Promise<string> {
@@ -207,19 +261,19 @@ export class SettingsPage {
 
     switch (code) {
       case BACKUP_ERROR_CODE.INVALID_JSON:
-        return 'Invalid JSON file. Choose a valid DoneDay backup.';
+        return this.i18n.t('settings.backup.error.invalidJson');
       case BACKUP_ERROR_CODE.UNSUPPORTED_VERSION:
-        return 'Unsupported backup version.';
+        return this.i18n.t('settings.backup.error.unsupportedVersion');
       case BACKUP_ERROR_CODE.INVALID_CATEGORY_REF:
-        return 'Backup contains tasks referencing a missing category.';
+        return this.i18n.t('settings.backup.error.invalidCategoryRef');
       case BACKUP_ERROR_CODE.DUPLICATE_ID:
-        return 'Backup contains duplicate record IDs.';
+        return this.i18n.t('settings.backup.error.duplicateId');
       case BACKUP_ERROR_CODE.DUPLICATE_CATEGORY_NAME:
-        return 'Backup contains duplicate category names.';
+        return this.i18n.t('settings.backup.error.duplicateCategoryName');
       case BACKUP_ERROR_CODE.INVALID_SCHEMA:
-        return 'Backup file structure is invalid.';
+        return this.i18n.t('settings.backup.error.invalidSchema');
       default:
-        return 'Could not restore backup. Existing local data was kept intact.';
+        return this.i18n.t('settings.backup.error.restoreGeneric');
     }
   }
 }

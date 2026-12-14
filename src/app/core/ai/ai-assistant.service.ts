@@ -10,6 +10,7 @@ import {
   isTaskReminderAt,
 } from '../../tasks/models/task.model';
 import { AppSettingsService } from '../settings/app-settings.service';
+import { I18nService } from '../i18n/i18n.service';
 import {
   AI_PROVIDER_ERROR_CODE,
   AiModelId,
@@ -114,6 +115,7 @@ export class AiAssistantService {
   private readonly appSettingsService = inject(AppSettingsService);
   private readonly secretStore = inject(SecretStorePort);
   private readonly aiProvider = inject(AiProviderPort);
+  private readonly i18n = inject(I18nService);
 
   async getAvailability(): Promise<AiAvailability> {
     const [settings, hasKey, isHardwareBacked] = await Promise.all([
@@ -221,7 +223,7 @@ export class AiAssistantService {
         'Return one proposal per taskIndex you recommend updating.',
         'suggestedDueDate must be YYYY-MM-DD on or after localToday, or null.',
         'suggestedPriority must be low, medium, or high.',
-        'Keep reason under 160 characters.',
+        `Write each reason in ${this.i18n.language === 'es' ? 'neutral Spanish' : 'English'} under 160 characters.`,
       ].join(' '),
       input: JSON.stringify({
         localToday,
@@ -306,7 +308,7 @@ export class AiAssistantService {
       const reason =
         typeof item.reason === 'string' && item.reason.trim().length > 0
           ? item.reason.trim().slice(0, 160)
-          : 'Suggested schedule update.';
+          : this.i18n.t('aiOverdue.defaultReason');
 
       proposals.push({
         task,

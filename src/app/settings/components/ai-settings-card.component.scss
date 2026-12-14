@@ -6,24 +6,6 @@
   width: 100%;
 }
 
-.settings-card {
-  background: rgba(33, 24, 63, 0.94);
-  border: 1px solid rgba(158, 217, 255, 0.3);
-  border-radius: 1rem;
-  box-sizing: border-box;
-  display: grid;
-  gap: 0.875rem;
-  grid-template-columns: minmax(0, 1fr);
-  max-width: 100%;
-  min-width: 0;
-  padding: 1rem;
-  width: 100%;
-}
-
-.settings-card > * {
-  min-width: 0;
-}
-
 .settings-card h2 {
   color: #f8f4ff;
   margin: 0;
@@ -32,19 +14,6 @@
 .settings-description {
   color: #c9c0d9;
   line-height: 1.45;
-  margin: 0;
-  overflow-wrap: anywhere;
-}
-
-.settings-row {
-  --background: rgba(43, 29, 75, 0.96);
-  --border-color: transparent;
-  --color: #f8f4ff;
-  border: 1px solid rgba(201, 192, 217, 0.3);
-  border-radius: 0.875rem;
-  max-width: 100%;
-  min-width: 0;
-  width: 100%;
 }
 
 .ai-key-status {
@@ -85,50 +54,14 @@
   overflow-wrap: anywhere;
 }
 
-.settings-file-picker {
-  align-items: center;
-  background: rgba(43, 29, 75, 0.96);
-  border: 1px solid rgba(201, 192, 217, 0.3);
-  border-radius: 0.875rem;
-  box-sizing: border-box;
-  color: #f8f4ff;
-  display: grid;
-  font-weight: 700;
-  gap: 0.35rem;
-  grid-template-columns: minmax(0, 1fr);
-  max-width: 100%;
-  min-height: 2.75rem;
-  min-width: 0;
-  padding: 0.75rem 0.875rem;
-  width: 100%;
-}
-
 .settings-file-picker input {
   background: transparent;
   border: 0;
-  box-sizing: border-box;
   color: #f8f4ff;
-  font-size: 0.875rem;
-  max-width: 100%;
-  min-width: 0;
-  width: 100%;
 }
 
 .settings-actions {
-  box-sizing: border-box;
-  display: grid;
   gap: 0.625rem;
-  grid-template-columns: minmax(0, 1fr);
-  max-width: 100%;
-  min-width: 0;
-  width: 100%;
-}
-
-.settings-status {
-  color: #9ed9ff;
-  font-weight: 700;
-  margin: 0;
-  overflow-wrap: anywhere;
 }
 
 ion-button {
