@@ -1,6 +1,7 @@
 import { SQLiteDBConnection } from '@capacitor-community/sqlite';
 
 import { SQLiteService } from './sqlite.service';
+import { WebSQLiteConnection } from './web-sqlite-connection';
 
 type PersistedTaskRow = Record<string, unknown>;
 
@@ -251,5 +252,26 @@ describe('SQLiteService', () => {
       ],
       true,
     );
+  });
+
+  it('falls back to WebSQLiteConnection on web when native SQLite is unavailable', async () => {
+    const service = new SQLiteService();
+    (service as any).sqlite = {
+      isConnection: jasmine.createSpy('isConnection').and.rejectWith(new Error('sqlite-plugin-unavailable-on-web')),
+    };
+
+    const database = await service.initialize();
+
+    expect(database instanceof WebSQLiteConnection).toBeTrue();
+  });
+
+  it('does not fall back to WebSQLiteConnection on native platforms when initialization fails', async () => {
+    const service = new SQLiteService();
+    spyOnProperty(service, 'isNativePlatform', 'get').and.returnValue(true);
+    (service as any).sqlite = {
+      isConnection: jasmine.createSpy('isConnection').and.rejectWith(new Error('native-sqlite-failed')),
+    };
+
+    await expectAsync(service.initialize()).toBeRejectedWithError('native-sqlite-failed');
   });
 });

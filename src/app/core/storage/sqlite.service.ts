@@ -7,6 +7,7 @@ import {
   capSQLiteSet,
 } from '@capacitor-community/sqlite';
 import { DEFAULT_TASK_PRIORITY_SQL, TASK_PRIORITY_SQL_VALUES } from '../../tasks/models/task.model';
+import { WebSQLiteConnection } from './web-sqlite-connection';
 
 export interface SQLiteBatchStatement {
   statement: string;
@@ -156,9 +157,20 @@ export class SQLiteService {
 
       if (database) {
         await this.sqlite.closeConnection(DATABASE_NAME, false).catch(() => undefined);
+      } else if (!this.isNativePlatform) {
+        return this.openWebFallbackDatabase();
       }
 
       throw error;
     }
+  }
+
+  private async openWebFallbackDatabase(): Promise<SQLiteDBConnection> {
+    console.info('Native SQLite unavailable on web; using browser localStorage fallback.');
+    const webDatabase = new WebSQLiteConnection() as unknown as SQLiteDBConnection;
+    await webDatabase.open();
+    await this.applySchema(webDatabase);
+    this.database = webDatabase;
+    return webDatabase;
   }
 }
