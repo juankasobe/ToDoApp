@@ -242,4 +242,72 @@ describe('parseBackupJson', () => {
       ),
     ).toThrowError(BACKUP_ERROR_CODE.INVALID_SCHEMA);
   });
+
+  it('parses valid optional task steps, strips unknown step fields, and rejects invalid step schemas', () => {
+    const parsed = parseBackupJson(
+      createValidPayload({
+        tasks: [
+          {
+            id: 'task-1',
+            title: 'Plan trip',
+            completed: false,
+            categoryId: 'cat-work',
+            createdAt: '2026-12-14T09:00:00.000Z',
+            priority: 'high',
+            dueDate: '2026-12-20',
+            steps: [
+              { id: 's1', title: 'Book flight', completed: true, extra: 'drop-me' },
+              { id: 's2', title: 'Reserve hotel', completed: false },
+            ],
+          },
+        ],
+      }),
+    );
+
+    expect(parsed.tasks[0].steps).toEqual([
+      { id: 's1', title: 'Book flight', completed: true },
+      { id: 's2', title: 'Reserve hotel', completed: false },
+    ]);
+
+    expect(() =>
+      parseBackupJson(
+        createValidPayload({
+          tasks: [
+            {
+              id: 'task-1',
+              title: 'Duplicate step IDs',
+              completed: false,
+              categoryId: null,
+              createdAt: '2026-12-14T09:00:00.000Z',
+              priority: 'medium',
+              dueDate: null,
+              steps: [
+                { id: 's1', title: 'First', completed: false },
+                { id: 's1', title: 'Second', completed: false },
+              ],
+            },
+          ],
+        }),
+      ),
+    ).toThrowError(BACKUP_ERROR_CODE.INVALID_SCHEMA);
+
+    expect(() =>
+      parseBackupJson(
+        createValidPayload({
+          tasks: [
+            {
+              id: 'task-1',
+              title: 'Invalid steps',
+              completed: false,
+              categoryId: null,
+              createdAt: '2026-12-14T09:00:00.000Z',
+              priority: 'medium',
+              dueDate: null,
+              steps: 'not-an-array',
+            },
+          ],
+        }),
+      ),
+    ).toThrowError(BACKUP_ERROR_CODE.INVALID_SCHEMA);
+  });
 });

@@ -1,6 +1,7 @@
 import { Injectable, inject } from '@angular/core';
 
 import { CategoryService } from '../../categories/services/category.service';
+import { serializeTaskSteps } from '../../tasks/models/task.model';
 import { CategoryRepository } from '../data-access/category.repository';
 import { SQLITE_FALSE, SQLITE_TRUE } from '../data-access/sqlite-boolean';
 import { TaskRepository } from '../data-access/task.repository';
@@ -49,6 +50,15 @@ export class BackupService {
         priority: task.priority,
         dueDate: task.dueDate,
         reminderAt: task.reminderAt ?? null,
+        ...(task.steps && task.steps.length > 0
+          ? {
+              steps: task.steps.map((step) => ({
+                id: step.id,
+                title: step.title,
+                completed: step.completed,
+              })),
+            }
+          : {}),
       })),
       preferences: {
         dailySummaryEnabled: dailySummary.enabled,
@@ -92,7 +102,7 @@ export class BackupService {
       })),
       ...payload.tasks.map((task) => ({
         statement:
-          'INSERT INTO tasks (id, title, completed, category_id, created_at, priority, due_date, reminder_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
+          'INSERT INTO tasks (id, title, completed, category_id, created_at, priority, due_date, reminder_at, steps_json) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)',
         values: [
           task.id,
           task.title,
@@ -102,6 +112,7 @@ export class BackupService {
           task.priority,
           task.dueDate,
           task.reminderAt ?? null,
+          serializeTaskSteps(task.steps),
         ],
       })),
     ];

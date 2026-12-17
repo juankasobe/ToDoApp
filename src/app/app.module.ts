@@ -21,6 +21,7 @@ import { AiSettingsCardComponent } from './settings/components/ai-settings-card.
 import { SettingsPage } from './settings/pages/settings.page';
 import { AiOverdueReviewModalComponent } from './tasks/components/ai-overdue-review-modal.component';
 import { AiQuickCaptureModalComponent } from './tasks/components/ai-quick-capture-modal.component';
+import { AiTaskBreakdownModalComponent } from './tasks/components/ai-task-breakdown-modal.component';
 import { TaskCreatePage } from './tasks/pages/task-create.page';
 import { TaskListPage } from './tasks/pages/task-list.page';
 
@@ -34,6 +35,7 @@ import { TaskListPage } from './tasks/pages/task-list.page';
     AiSettingsCardComponent,
     AiQuickCaptureModalComponent,
     AiOverdueReviewModalComponent,
+    AiTaskBreakdownModalComponent,
   ],
   imports: [BrowserModule, FormsModule, IonicModule.forRoot(), AppRoutingModule],
   providers: [

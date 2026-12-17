@@ -109,6 +109,25 @@ describe('GeminiAiProvider', () => {
     );
   });
 
+  it('forwards custom thinkingLevel when provided in structured requests', async () => {
+    await provider.generateStructuredJson<{ ok: boolean }>({
+      scope: 'task_breakdown',
+      model: 'gemini-3.8-flash',
+      systemInstruction: 'Break down task',
+      input: '{"title":"Plan trip"}',
+      consent: validConsent,
+      thinkingLevel: 'medium',
+      responseSchema: { type: 'object' },
+    });
+
+    expect(createSpy).toHaveBeenCalledWith(
+      jasmine.objectContaining({
+        generation_config: { thinking_level: 'medium' },
+      }),
+      jasmine.objectContaining({ timeout_ms: 45000 }),
+    );
+  });
+
   it('blocks calls without consent, when offline, or when API key is missing', async () => {
     await expectAsync(
       provider.generateStructuredJson({

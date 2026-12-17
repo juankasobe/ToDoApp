@@ -128,6 +128,10 @@ describe('BackupService SQLite integration', () => {
       priority: 'high',
       dueDate: '2026-12-20',
       reminderAt: '2026-12-20T09:00',
+      steps: [
+        { id: 'step-1', title: 'Draft changelog', completed: true },
+        { id: 'step-2', title: 'Publish build', completed: false },
+      ],
     });
     await taskRepository.setCompleted(first.id, true);
     const second = await taskRepository.create({
@@ -164,8 +168,20 @@ describe('BackupService SQLite integration', () => {
     expect(await appSettingsService.getDailySummarySettings()).toEqual({ enabled: true, time: '08:15' });
     expect(await categoryRepository.list()).toEqual([work]);
     expect(await taskRepository.list()).toEqual([
-      jasmine.objectContaining({ id: second.id, title: 'Uncategorized task', completed: false, categoryId: null, priority: 'low', dueDate: null, reminderAt: null }),
-      jasmine.objectContaining({ id: first.id, title: 'Prepare release', completed: true, categoryId: work.id, priority: 'high', dueDate: '2026-12-20', reminderAt: '2026-12-20T09:00' }),
+      jasmine.objectContaining({ id: second.id, title: 'Uncategorized task', completed: false, categoryId: null, priority: 'low', dueDate: null, reminderAt: null, steps: [] }),
+      jasmine.objectContaining({
+        id: first.id,
+        title: 'Prepare release',
+        completed: true,
+        categoryId: work.id,
+        priority: 'high',
+        dueDate: '2026-12-20',
+        reminderAt: '2026-12-20T09:00',
+        steps: [
+          { id: 'step-1', title: 'Draft changelog', completed: true },
+          { id: 'step-2', title: 'Publish build', completed: false },
+        ],
+      }),
     ]);
 
     database.close();

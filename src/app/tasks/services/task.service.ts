@@ -5,10 +5,14 @@ import {
   isTaskDueDate,
   isTaskPriority,
   isTaskReminderAt,
+  normalizeTaskSteps,
   Task,
   TaskPriority,
+  TaskStep,
+  TaskStepInput,
 } from '../models/task.model';
 import { CATEGORY_ERROR_CODE } from '../../categories/models/category-error';
+import { createLocalId } from '../../core/data-access/local-id';
 import { TaskListFilter, TaskRepository } from '../../core/data-access/task.repository';
 import { NotificationService } from '../../core/notifications/notification.service';
 import { AppSettingsService } from '../../core/settings/app-settings.service';
@@ -24,6 +28,7 @@ export type CreateTaskCommand = {
   priority?: TaskPriority;
   dueDate?: string | null;
   reminderAt?: string | null;
+  steps?: readonly TaskStepInput[];
 };
 
 export type UpdateTaskCommand = {
@@ -33,6 +38,7 @@ export type UpdateTaskCommand = {
   priority?: TaskPriority;
   dueDate?: string | null;
   reminderAt?: string | null;
+  steps?: readonly TaskStepInput[];
 };
 
 @Injectable({ providedIn: 'root' })
@@ -54,13 +60,20 @@ export class TaskService {
     }
 
     try {
-      const created = await this.repository.create({
+      const normalizedSteps = command.steps !== undefined
+        ? normalizeTaskSteps(command.steps, createLocalId)
+        : undefined;
+
+      const createInput = {
         title,
         categoryId: command.categoryId,
         priority: this.resolvePriority(command.priority),
         dueDate: this.normalizeDueDate(command.dueDate),
         reminderAt: this.normalizeReminderAt(command.reminderAt),
-      });
+        ...(normalizedSteps !== undefined ? { steps: normalizedSteps } : {}),
+      };
+
+      const created = await this.repository.create(createInput);
       await this.syncAfterTaskMutation(created);
       return created;
     } catch (error) {
@@ -90,14 +103,20 @@ export class TaskService {
       const existingTask = priority === undefined || dueDate === undefined || reminderAt === undefined
         ? await this.repository.getById(command.id)
         : null;
+      const normalizedSteps = command.steps !== undefined
+        ? normalizeTaskSteps(command.steps, createLocalId)
+        : undefined;
 
-      const updated = await this.repository.update(command.id, {
+      const updateInput = {
         title,
         categoryId: command.categoryId,
         priority: this.resolveUpdatePriority(priority, existingTask),
         dueDate: this.resolveUpdateDueDate(dueDate, existingTask),
         reminderAt: this.resolveUpdateReminderAt(reminderAt, existingTask),
-      });
+        ...(normalizedSteps !== undefined ? { steps: normalizedSteps } : {}),
+      };
+
+      const updated = await this.repository.update(command.id, updateInput);
       await this.syncAfterTaskMutation(updated);
       return updated;
     } catch (error) {
@@ -107,6 +126,20 @@ export class TaskService {
 
       throw error;
     }
+  }
+
+  async updateSteps(id: string, steps: readonly TaskStepInput[]): Promise<Task> {
+    const normalizedSteps = normalizeTaskSteps(steps, createLocalId);
+    return this.repository.updateSteps(id, normalizedSteps);
+  }
+
+  async toggleStep(taskId: string, stepId: string): Promise<Task> {
+    const task = await this.repository.getById(taskId);
+    const currentSteps = task.steps ?? [];
+    const nextSteps: TaskStep[] = currentSteps.map((step) =>
+      step.id === stepId ? { ...step, completed: !step.completed } : step,
+    );
+    return this.repository.updateSteps(taskId, nextSteps);
   }
 
   async setCompleted(id: string, completed: boolean): Promise<Task> {

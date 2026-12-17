@@ -669,4 +669,42 @@ describe('TaskCreatePage', () => {
     expect(page.errorMessage).toBe('Enter a valid reminder date and time.');
     expect(router.navigateByUrl).not.toHaveBeenCalled();
   });
+
+  it('adds, toggles, removes, and saves task checklist steps on create and edit', async () => {
+    taskService.create.and.resolveTo({
+      id: 'task-1',
+      title: 'Organize garage',
+      completed: false,
+      categoryId: null,
+      createdAt: '2026-12-14T10:00:00.000Z',
+      priority: 'medium',
+      dueDate: null,
+      reminderAt: null,
+      steps: [{ id: 's1', title: 'Sort tools', completed: false }],
+    });
+
+    await page.ionViewWillEnter();
+    page.title = 'Organize garage';
+    page.newStepTitle = 'Sort tools';
+    page.addStep();
+    page.newStepTitle = 'Sweep floor';
+    page.addStep();
+    expect(page.steps.length).toBe(2);
+
+    page.toggleStep(page.steps[0]);
+    expect(page.steps[0].completed).toBeTrue();
+
+    page.removeStep(page.steps[1].id);
+    expect(page.steps.length).toBe(1);
+
+    await page.save();
+    expect(taskService.create).toHaveBeenCalledWith({
+      title: 'Organize garage',
+      categoryId: null,
+      priority: 'medium',
+      dueDate: null,
+      reminderAt: null,
+      steps: [jasmine.objectContaining({ title: 'Sort tools', completed: true })],
+    });
+  });
 });

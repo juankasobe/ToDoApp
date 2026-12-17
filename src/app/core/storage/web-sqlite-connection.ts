@@ -19,6 +19,7 @@ interface WebTaskRow {
   priority: string;
   due_date: string | null;
   reminder_at: string | null;
+  steps_json: string | null;
 }
 
 interface WebAppSettingRow {
@@ -41,6 +42,7 @@ const TASK_TABLE_COLUMNS: ReadonlyArray<{ name: string }> = [
   { name: 'priority' },
   { name: 'due_date' },
   { name: 'reminder_at' },
+  { name: 'steps_json' },
 ];
 
 const EMPTY_STATE: WebDatabaseState = {
@@ -77,7 +79,9 @@ const parseStoredState = (raw: string | null): WebDatabaseState => {
     const parsed = JSON.parse(raw) as Partial<WebDatabaseState>;
     return {
       categories: Array.isArray(parsed.categories) ? parsed.categories.map((row) => ({ ...row })) : [],
-      tasks: Array.isArray(parsed.tasks) ? parsed.tasks.map((row) => ({ ...row })) : [],
+      tasks: Array.isArray(parsed.tasks)
+        ? parsed.tasks.map((row) => ({ ...row, steps_json: toNullableString(row.steps_json) }))
+        : [],
       app_settings: Array.isArray(parsed.app_settings) ? parsed.app_settings.map((row) => ({ ...row })) : [],
     };
   } catch {
@@ -139,14 +143,18 @@ export class WebSQLiteConnection {
       return { values: [{ count }] };
     }
 
-    if (lower === 'select id, title, completed, category_id, created_at, priority, due_date, reminder_at from tasks where id = ?') {
+    if (
+      lower === 'select id, title, completed, category_id, created_at, priority, due_date, reminder_at, steps_json from tasks where id = ?' ||
+      lower === 'select id, title, completed, category_id, created_at, priority, due_date, reminder_at from tasks where id = ?'
+    ) {
       const id = String(values[0] ?? '');
       const match = this.state.tasks.find((row) => row.id === id);
       return { values: match ? [{ ...match }] : [] };
     }
 
     if (
-      lower.startsWith('select id, title, completed, category_id, created_at, priority, due_date, reminder_at from tasks') &&
+      (lower.startsWith('select id, title, completed, category_id, created_at, priority, due_date, reminder_at, steps_json from tasks') ||
+        lower.startsWith('select id, title, completed, category_id, created_at, priority, due_date, reminder_at from tasks')) &&
       lower.endsWith('order by created_at desc')
     ) {
       return { values: this.queryTasksList(lower, values) };
@@ -280,7 +288,9 @@ export class WebSQLiteConnection {
 
     if (
       lower ===
-      'insert into tasks (id, title, completed, category_id, created_at, priority, due_date, reminder_at) values (?, ?, ?, ?, ?, ?, ?, ?)'
+        'insert into tasks (id, title, completed, category_id, created_at, priority, due_date, reminder_at, steps_json) values (?, ?, ?, ?, ?, ?, ?, ?, ?)' ||
+      lower ===
+        'insert into tasks (id, title, completed, category_id, created_at, priority, due_date, reminder_at) values (?, ?, ?, ?, ?, ?, ?, ?)'
     ) {
       this.state.tasks.push({
         id: String(values[0]),
@@ -291,6 +301,7 @@ export class WebSQLiteConnection {
         priority: String(values[5]),
         due_date: toNullableString(values[6]),
         reminder_at: toNullableString(values[7]),
+        steps_json: toNullableString(values[8]),
       });
       return 1;
     }
@@ -373,6 +384,9 @@ export class WebSQLiteConnection {
           break;
         case 'reminder_at':
           target.reminder_at = toNullableString(value);
+          break;
+        case 'steps_json':
+          target.steps_json = toNullableString(value);
           break;
         default:
           throw new Error(`Unsupported task update column: ${column}`);

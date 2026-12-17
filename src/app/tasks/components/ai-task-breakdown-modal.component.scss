@@ -1,0 +1,154 @@
+/* AI Action Steps modal styles */
+
+.ai-modal-header ion-toolbar {
+  --background: var(--doneday-toolbar-bg);
+  --border-color: var(--doneday-border-dark);
+  --color: var(--doneday-ink);
+}
+
+.ai-modal-content {
+  --background: var(--doneday-bg-sky);
+  --color: var(--doneday-ink);
+}
+
+.ai-modal-shell {
+  box-sizing: border-box;
+  display: grid;
+  gap: 0.875rem;
+  grid-template-columns: minmax(0, 1fr);
+  margin: 0 auto;
+  max-width: 36rem;
+  width: 100%;
+}
+
+.ai-modal-card {
+  background: var(--doneday-bg-surface);
+  border: 2px solid var(--doneday-border);
+  border-radius: var(--doneday-radius);
+  box-shadow: var(--doneday-pixel-frame);
+  box-sizing: border-box;
+  display: grid;
+  gap: 0.75rem;
+  grid-template-columns: minmax(0, 1fr);
+  max-width: 100%;
+  min-width: 0;
+  padding: 1rem;
+  width: 100%;
+}
+
+.ai-task-heading {
+  color: var(--doneday-gold);
+  font-size: 0.95rem;
+  line-height: 1.35;
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.ai-modal-hint {
+  color: var(--doneday-muted);
+  line-height: 1.4;
+  margin: 0;
+}
+
+.ai-mode-group {
+  display: grid;
+  gap: 0.45rem;
+}
+
+.ai-mode-label {
+  color: var(--doneday-gold);
+  font-size: 0.82rem;
+  font-weight: 700;
+  margin: 0;
+}
+
+.ai-mode-buttons {
+  display: grid;
+  gap: 0.5rem;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.ai-mode-button {
+  background: var(--doneday-bg-surface-elevated);
+  border: 2px solid var(--doneday-border);
+  border-radius: var(--doneday-radius);
+  color: var(--doneday-muted);
+  cursor: pointer;
+  font-family: var(--doneday-font-pixel);
+  font-size: 0.66rem;
+  font-weight: 700;
+  min-height: 2.75rem;
+  padding: 0.45rem 0.6rem;
+  transition:
+    border-color var(--doneday-duration-fast) var(--doneday-ease-out),
+    background-color var(--doneday-duration-fast) var(--doneday-ease-out),
+    color var(--doneday-duration-fast) var(--doneday-ease-out);
+}
+
+.ai-mode-button--active {
+  background: #352b70;
+  border-color: var(--doneday-gold);
+  color: var(--doneday-ink);
+}
+
+.ai-mode-button:focus-visible {
+  outline: 3px solid var(--doneday-focus);
+  outline-offset: 2px;
+}
+
+.ai-steps-proposal-list {
+  display: grid;
+  gap: 0.5rem;
+}
+
+.ai-modal-field {
+  --background: var(--doneday-bg-surface-elevated);
+  --border-color: transparent;
+  --color: var(--doneday-ink);
+  --min-height: 2.75rem;
+  border: 2px solid var(--doneday-border);
+  border-radius: var(--doneday-radius);
+  box-shadow: var(--doneday-pixel-frame);
+  max-width: 100%;
+  min-width: 0;
+  width: 100%;
+}
+
+.ai-modal-field ion-checkbox {
+  --border-color: var(--doneday-border);
+  --border-radius: 2px;
+  --checkbox-background: #0f1329;
+  --checkbox-background-checked: var(--doneday-emerald);
+  --border-color-checked: var(--doneday-emerald);
+  --checkmark-color: #090c1c;
+}
+
+.ai-modal-actions {
+  display: grid;
+  gap: 0.5rem;
+}
+
+ion-button {
+  --background: var(--ion-color-primary);
+  --border-radius: var(--doneday-radius);
+  --color: var(--doneday-ink);
+  font-weight: 700;
+  min-height: 2.75rem;
+}
+
+ion-button[fill='outline'] {
+  --background: transparent;
+  --border-color: var(--doneday-blue);
+  --color: var(--doneday-blue);
+}
+
+ion-button[fill='clear'] {
+  --background: transparent;
+  --color: var(--doneday-pink);
+}
+
+@media (max-width: 24rem) {
+  .ai-mode-buttons {
+    grid-template-columns: 1fr;
+  }
+}

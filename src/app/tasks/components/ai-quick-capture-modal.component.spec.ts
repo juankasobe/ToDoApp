@@ -25,6 +25,7 @@ describe('AiQuickCaptureModalComponent', () => {
   beforeEach(() => {
     aiAssistantService = jasmine.createSpyObj<AiAssistantService>('AiAssistantService', [
       'parseQuickCapture',
+      'generateTaskSteps',
       'getAvailability',
     ]);
     aiAssistantService.getAvailability.and.resolveTo({
@@ -62,6 +63,7 @@ describe('AiQuickCaptureModalComponent', () => {
       priority: 'high',
       dueDate: '2026-12-15',
       reminderAt: '2026-12-15T09:00',
+      steps: [],
     });
 
     const fixture = TestBed.createComponent(AiQuickCaptureModalComponent);
@@ -126,5 +128,48 @@ describe('AiQuickCaptureModalComponent', () => {
     } finally {
       i18n.setLanguage('en');
     }
+  });
+
+  it('edits, generates, and persists checklist steps when creating a Quick Capture task', async () => {
+    aiAssistantService.parseQuickCapture.and.resolveTo({
+      title: 'Plan weekend trip',
+      categoryId: 'cat-home',
+      priority: 'medium',
+      dueDate: null,
+      reminderAt: null,
+      steps: ['Choose destination', 'Book hotel'],
+    });
+    aiAssistantService.generateTaskSteps.and.resolveTo({
+      steps: ['Check weather', 'Pack essentials'],
+    });
+
+    const fixture = TestBed.createComponent(AiQuickCaptureModalComponent);
+    const component = fixture.componentInstance;
+    component.categories = categories;
+    component.promptText = 'Plan weekend trip';
+
+    await component.generateDraft();
+    expect(component.draftSteps.map((step) => step.title)).toEqual(['Choose destination', 'Book hotel']);
+
+    component.removeDraftStep(component.draftSteps[0].id);
+    component.newStepText = 'Reserve rental car';
+    component.addDraftStep();
+    expect(component.draftSteps.map((step) => step.title)).toEqual(['Book hotel', 'Reserve rental car']);
+
+    await component.generateStepsForDraft();
+    expect(component.draftSteps.map((step) => step.title)).toEqual(['Check weather', 'Pack essentials']);
+
+    await component.createTask();
+    expect(taskService.create).toHaveBeenCalledWith({
+      title: 'Plan weekend trip',
+      categoryId: 'cat-home',
+      priority: 'medium',
+      dueDate: null,
+      reminderAt: null,
+      steps: [
+        { title: 'Check weather', completed: false },
+        { title: 'Pack essentials', completed: false },
+      ],
+    });
   });
 });

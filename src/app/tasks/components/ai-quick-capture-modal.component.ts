@@ -9,8 +9,13 @@ import { AI_SECURITY_ERROR_CODE } from '../../core/ai/ai-security.guard';
 import { I18nService } from '../../core/i18n/i18n.service';
 import { TranslationKey } from '../../core/i18n/translations';
 import { NotificationService } from '../../core/notifications/notification.service';
-import { TASK_PRIORITIES, TaskPriority } from '../models/task.model';
+import { MAX_TASK_STEPS, TASK_PRIORITIES, TaskPriority } from '../models/task.model';
 import { TaskService } from '../services/task.service';
+
+interface EditableDraftStep {
+  id: number;
+  title: string;
+}
 
 @Component({
   selector: 'app-ai-quick-capture-modal',
@@ -29,15 +34,20 @@ export class AiQuickCaptureModalComponent implements OnInit {
   readonly i18n = inject(I18nService);
 
   readonly taskPriorities = TASK_PRIORITIES;
+  readonly maxTaskSteps = MAX_TASK_STEPS;
   readonly selectPopoverOptions = {
     cssClass: 'doneday-select-popover',
   };
 
   promptText = '';
   draft: QuickCaptureDraft | null = null;
+  draftSteps: EditableDraftStep[] = [];
+  newStepText = '';
   isGenerating = false;
+  isGeneratingSteps = false;
   isSaving = false;
   errorMessage = '';
+  private nextDraftStepId = 1;
 
   get displayedModel(): AiModelId {
     return this.activeModel ?? DEFAULT_AI_MODEL;
@@ -60,8 +70,12 @@ export class AiQuickCaptureModalComponent implements OnInit {
     return this.i18n.t(`common.priority.${priority}` as TranslationKey);
   }
 
+  trackByDraftStepId(_index: number, item: EditableDraftStep): number {
+    return item.id;
+  }
+
   async generateDraft(): Promise<void> {
-    if (this.isGenerating || this.isSaving) {
+    if (this.isGenerating || this.isGeneratingSteps || this.isSaving) {
       return;
     }
 
@@ -75,12 +89,75 @@ export class AiQuickCaptureModalComponent implements OnInit {
     this.errorMessage = '';
 
     try {
-      this.draft = await this.aiAssistantService.parseQuickCapture(phrase, this.categories);
+      const generated = await this.aiAssistantService.parseQuickCapture(phrase, this.categories);
+      this.draft = generated;
+      this.draftSteps = (generated.steps ?? []).map((title) => ({
+        id: this.nextDraftStepId++,
+        title,
+      }));
+      this.newStepText = '';
     } catch (error) {
       this.errorMessage = this.describeError(error);
     } finally {
       this.isGenerating = false;
     }
+  }
+
+  async generateStepsForDraft(): Promise<void> {
+    if (!this.draft || this.isGenerating || this.isGeneratingSteps || this.isSaving) {
+      return;
+    }
+
+    const title = this.draft.title.trim();
+    if (!title) {
+      this.errorMessage = this.i18n.t('aiQuickCapture.error.emptyTitle');
+      return;
+    }
+
+    const categoryName = this.draft.categoryId
+      ? (this.categories.find((category) => category.id === this.draft?.categoryId)?.name ?? null)
+      : null;
+
+    this.isGeneratingSteps = true;
+    this.errorMessage = '';
+
+    try {
+      const result = await this.aiAssistantService.generateTaskSteps({
+        title,
+        categoryName,
+        priority: this.draft.priority,
+        dueDate: this.draft.dueDate,
+      });
+      this.draftSteps = result.steps.map((stepTitle) => ({
+        id: this.nextDraftStepId++,
+        title: stepTitle,
+      }));
+    } catch (error) {
+      this.errorMessage = this.describeError(error);
+    } finally {
+      this.isGeneratingSteps = false;
+    }
+  }
+
+  addDraftStep(): void {
+    const trimmed = this.newStepText.trim();
+    if (!trimmed || this.draftSteps.length >= this.maxTaskSteps) {
+      return;
+    }
+
+    this.draftSteps.push({
+      id: this.nextDraftStepId++,
+      title: trimmed,
+    });
+    this.newStepText = '';
+  }
+
+  removeDraftStep(stepId: number): void {
+    this.draftSteps = this.draftSteps.filter((step) => step.id !== stepId);
+  }
+
+  clearDraftSteps(): void {
+    this.draftSteps = [];
   }
 
   clearDueDate(): void {
@@ -96,7 +173,7 @@ export class AiQuickCaptureModalComponent implements OnInit {
   }
 
   async createTask(): Promise<void> {
-    if (!this.draft || this.isSaving || this.isGenerating) {
+    if (!this.draft || this.isSaving || this.isGenerating || this.isGeneratingSteps) {
       return;
     }
 
@@ -105,6 +182,11 @@ export class AiQuickCaptureModalComponent implements OnInit {
       this.errorMessage = this.i18n.t('aiQuickCapture.error.emptyTitle');
       return;
     }
+
+    const steps = this.draftSteps
+      .map((step) => step.title.trim())
+      .filter((stepTitle) => stepTitle.length > 0)
+      .map((stepTitle) => ({ title: stepTitle, completed: false }));
 
     this.isSaving = true;
     this.errorMessage = '';
@@ -120,6 +202,7 @@ export class AiQuickCaptureModalComponent implements OnInit {
         priority: this.draft.priority,
         dueDate: this.draft.dueDate || null,
         reminderAt: this.draft.reminderAt || null,
+        ...(steps.length > 0 ? { steps } : {}),
       });
 
       await this.modalController.dismiss({ created: true });

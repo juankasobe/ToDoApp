@@ -8,6 +8,7 @@ import { AiAssistantService } from '../../core/ai/ai-assistant.service';
 import { I18nService } from '../../core/i18n/i18n.service';
 import { AiOverdueReviewModalComponent } from '../components/ai-overdue-review-modal.component';
 import { AiQuickCaptureModalComponent } from '../components/ai-quick-capture-modal.component';
+import { AiTaskBreakdownModalComponent } from '../components/ai-task-breakdown-modal.component';
 import { Task } from '../models/task.model';
 import { TaskService } from '../services/task.service';
 import { TaskListPage } from './task-list.page';
@@ -19,7 +20,7 @@ describe('TaskListPage', () => {
   let modalController: jasmine.SpyObj<ModalController>;
 
   function createPage(route: Partial<ActivatedRoute>): TaskListPage {
-    service = jasmine.createSpyObj<TaskService>('TaskService', ['list', 'setCompleted', 'delete']);
+    service = jasmine.createSpyObj<TaskService>('TaskService', ['list', 'setCompleted', 'toggleStep', 'delete']);
     categoryService = jasmine.createSpyObj<CategoryService>('CategoryService', ['list']);
     aiAssistantService = jasmine.createSpyObj<AiAssistantService>('AiAssistantService', ['getAvailability']);
     modalController = jasmine.createSpyObj<ModalController>('ModalController', ['create']);
@@ -942,5 +943,73 @@ describe('TaskListPage', () => {
 
     await component.toggleTask(completedTask);
     expect(component.isCelebratingProgress).toBeFalse();
+  });
+
+  it('displays step progress, toggles inline checklist steps, and opens the AI steps modal when AI is ready', async () => {
+    createPage({ snapshot: { data: { filterKind: 'all' }, paramMap: new Map() } as never });
+    const taskWithSteps: Task = {
+      id: 'task-steps',
+      title: 'Prepare presentation',
+      completed: false,
+      categoryId: 'home',
+      createdAt: '2026-07-15T10:00:00.000Z',
+      priority: 'high',
+      dueDate: null,
+      steps: [
+        { id: 's1', title: 'Outline slides', completed: true },
+        { id: 's2', title: 'Practice delivery', completed: false },
+      ],
+    };
+    service.list.and.resolveTo([taskWithSteps]);
+    service.toggleStep.and.resolveTo({
+      ...taskWithSteps,
+      steps: [
+        { id: 's1', title: 'Outline slides', completed: true },
+        { id: 's2', title: 'Practice delivery', completed: true },
+      ],
+    });
+    aiAssistantService.getAvailability.and.resolveTo({
+      ready: true,
+      consentEnabled: true,
+      hasKey: true,
+      isHardwareBacked: true,
+      model: 'gemini-3.8-flash',
+    });
+
+    const fixture = TestBed.createComponent(TaskListPage);
+    const component = fixture.componentInstance;
+
+    await component.ionViewWillEnter();
+    fixture.detectChanges();
+
+    expect(fixture.nativeElement.textContent).toContain('Steps: 1/2');
+    expect(component.isStepsExpanded(taskWithSteps)).toBeFalse();
+
+    component.toggleStepsExpanded(taskWithSteps);
+    fixture.detectChanges();
+    expect(component.isStepsExpanded(taskWithSteps)).toBeTrue();
+    expect(fixture.nativeElement.textContent).toContain('Outline slides');
+    expect(fixture.nativeElement.textContent).toContain('Practice delivery');
+
+    await component.toggleTaskStep(taskWithSteps, taskWithSteps.steps![1]);
+    expect(service.toggleStep).toHaveBeenCalledWith('task-steps', 's2');
+
+    const breakdownModalSpy = jasmine.createSpyObj('HTMLIonModalElement', ['present', 'onDidDismiss']);
+    breakdownModalSpy.present.and.resolveTo();
+    breakdownModalSpy.onDidDismiss.and.resolveTo({ data: { updated: true, taskId: 'task-steps' } });
+    modalController.create.and.resolveTo(breakdownModalSpy);
+
+    const listCallsBefore = service.list.calls.count();
+    await component.openTaskStepsModal(taskWithSteps);
+
+    expect(modalController.create).toHaveBeenCalledWith({
+      component: AiTaskBreakdownModalComponent,
+      componentProps: {
+        task: taskWithSteps,
+        categoryName: 'Home',
+        activeModel: 'gemini-3.8-flash',
+      },
+    });
+    expect(service.list.calls.count()).toBe(listCallsBefore + 1);
   });
 });

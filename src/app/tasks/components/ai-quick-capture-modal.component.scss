@@ -72,6 +72,72 @@
   grid-template-columns: minmax(0, 1fr) auto;
 }
 
+.ai-steps-section {
+  border-top: 2px solid var(--doneday-border);
+  display: grid;
+  gap: 0.65rem;
+  margin-top: 0.25rem;
+  padding-top: 0.85rem;
+}
+
+.ai-steps-header {
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  justify-content: space-between;
+}
+
+.ai-steps-header h3 {
+  color: var(--doneday-gold);
+  font-family: var(--doneday-font-pixel);
+  font-size: 0.78rem;
+  letter-spacing: 0.04em;
+  margin: 0;
+}
+
+.ai-steps-header-actions {
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+}
+
+.ai-steps-list {
+  display: grid;
+  gap: 0.5rem;
+}
+
+.ai-step-row {
+  align-items: center;
+  display: grid;
+  gap: 0.45rem;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+}
+
+.ai-step-add-row {
+  align-items: center;
+  display: grid;
+  gap: 0.45rem;
+  grid-template-columns: minmax(0, 1fr) auto;
+}
+
+.ai-step-index {
+  color: var(--doneday-gold);
+  font-family: var(--doneday-font-pixel);
+  font-size: 0.72rem;
+  font-variant-numeric: tabular-nums;
+  min-width: 1.4rem;
+}
+
+.ai-step-field {
+  --min-height: 2.75rem;
+}
+
+.ai-step-remove-button {
+  min-height: 2.75rem;
+}
+
 .ai-modal-actions {
   display: grid;
   gap: 0.5rem;
@@ -83,6 +149,12 @@ ion-button {
   --color: var(--doneday-ink);
   font-weight: 700;
   min-height: 2.75rem;
+}
+
+ion-button[fill='outline'] {
+  --background: transparent;
+  --border-color: var(--doneday-blue);
+  --color: var(--doneday-blue);
 }
 
 ion-button[fill='clear'] {

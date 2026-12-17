@@ -5,8 +5,10 @@ import { CreateTaskInput, TaskListFilter, TaskRepository, UpdateTaskInput } from
 import { createLocalId } from './local-id';
 import { SQLITE_FALSE, SQLITE_TRUE } from './sqlite-boolean';
 import { mapTaskRow, readCount } from './sqlite-row-mappers';
-import { Task } from '../../tasks/models/task.model';
+import { serializeTaskSteps, Task, TaskStep } from '../../tasks/models/task.model';
 import { CATEGORY_ERROR_CODE } from '../../categories/models/category-error';
+
+const TASK_SELECT_COLUMNS = 'id, title, completed, category_id, created_at, priority, due_date, reminder_at, steps_json';
 
 @Injectable({ providedIn: 'root' })
 export class SQLiteTaskRepository implements TaskRepository {
@@ -16,7 +18,7 @@ export class SQLiteTaskRepository implements TaskRepository {
     const db = await this.sqliteService.getDatabase();
     const where = this.buildWhere(filter);
     const result = await db.query(
-      `SELECT id, title, completed, category_id, created_at, priority, due_date, reminder_at
+      `SELECT ${TASK_SELECT_COLUMNS}
        FROM tasks${where.clause}
        ORDER BY created_at DESC`,
       where.values,
@@ -32,6 +34,7 @@ export class SQLiteTaskRepository implements TaskRepository {
       await this.assertCategoryExists(input.categoryId);
     }
 
+    const steps = input.steps ? input.steps.map((step) => ({ ...step })) : [];
     const task: Task = {
       id: createLocalId(),
       title: input.title,
@@ -41,12 +44,23 @@ export class SQLiteTaskRepository implements TaskRepository {
       priority: input.priority,
       dueDate: input.dueDate ?? null,
       reminderAt: input.reminderAt ?? null,
+      steps,
     };
 
     await db.run(
-      `INSERT INTO tasks (id, title, completed, category_id, created_at, priority, due_date, reminder_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
-      [task.id, task.title, SQLITE_FALSE, task.categoryId, task.createdAt, task.priority, task.dueDate, task.reminderAt],
+      `INSERT INTO tasks (id, title, completed, category_id, created_at, priority, due_date, reminder_at, steps_json)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      [
+        task.id,
+        task.title,
+        SQLITE_FALSE,
+        task.categoryId,
+        task.createdAt,
+        task.priority,
+        task.dueDate,
+        task.reminderAt,
+        serializeTaskSteps(task.steps),
+      ],
     );
 
     return task;
@@ -55,7 +69,7 @@ export class SQLiteTaskRepository implements TaskRepository {
   async getById(id: string): Promise<Task> {
     const db = await this.sqliteService.getDatabase();
     const result = await db.query(
-      'SELECT id, title, completed, category_id, created_at, priority, due_date, reminder_at FROM tasks WHERE id = ?',
+      `SELECT ${TASK_SELECT_COLUMNS} FROM tasks WHERE id = ?`,
       [id],
     );
     const task = result.values?.[0];
@@ -76,6 +90,7 @@ export class SQLiteTaskRepository implements TaskRepository {
 
     const updatesDueDate = Object.prototype.hasOwnProperty.call(input, 'dueDate');
     const updatesReminderAt = Object.prototype.hasOwnProperty.call(input, 'reminderAt');
+    const updatesSteps = Object.prototype.hasOwnProperty.call(input, 'steps');
     const assignments = ['title = ?', 'category_id = ?', 'priority = ?'];
     const values: unknown[] = [input.title, input.categoryId, input.priority];
 
@@ -89,9 +104,20 @@ export class SQLiteTaskRepository implements TaskRepository {
       values.push(input.reminderAt ?? null);
     }
 
+    if (updatesSteps) {
+      assignments.push('steps_json = ?');
+      values.push(serializeTaskSteps(input.steps));
+    }
+
     values.push(id);
     await db.run(`UPDATE tasks SET ${assignments.join(', ')} WHERE id = ?`, values);
 
+    return this.getById(id);
+  }
+
+  async updateSteps(id: string, steps: readonly TaskStep[]): Promise<Task> {
+    const db = await this.sqliteService.getDatabase();
+    await db.run('UPDATE tasks SET steps_json = ? WHERE id = ?', [serializeTaskSteps(steps), id]);
     return this.getById(id);
   }
 
@@ -99,7 +125,7 @@ export class SQLiteTaskRepository implements TaskRepository {
     const db = await this.sqliteService.getDatabase();
     await db.run('UPDATE tasks SET completed = ? WHERE id = ?', [completed ? SQLITE_TRUE : SQLITE_FALSE, id]);
     const result = await db.query(
-      'SELECT id, title, completed, category_id, created_at, priority, due_date, reminder_at FROM tasks WHERE id = ?',
+      `SELECT ${TASK_SELECT_COLUMNS} FROM tasks WHERE id = ?`,
       [id],
     );
     const task = result.values?.[0];

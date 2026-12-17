@@ -70,8 +70,91 @@ ion-button {
   font-weight: 700;
 }
 
+ion-button[fill='outline'] {
+  --background: transparent;
+  --border-color: var(--doneday-blue);
+  --color: var(--doneday-blue);
+}
+
 ion-button[fill='clear'] { --background: transparent; --color: var(--doneday-pink); }
 ion-note[role='alert'] { color: var(--doneday-amber); display: block; font-weight: 700; line-height: 1.4; }
+
+.task-steps-fieldset {
+  background: var(--doneday-bg-surface);
+  border: 2px solid var(--doneday-border);
+  border-radius: var(--doneday-radius);
+  box-shadow: var(--doneday-pixel-frame);
+  gap: 0.75rem;
+  padding: 0.9rem;
+}
+
+.task-steps-header {
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  justify-content: space-between;
+}
+
+.task-steps-header h2 {
+  color: var(--doneday-gold);
+  font-family: var(--doneday-font-pixel);
+  font-size: 0.78rem;
+  letter-spacing: 0.04em;
+  margin: 0;
+}
+
+.task-steps-hint,
+.task-steps-empty {
+  color: var(--doneday-muted);
+  font-size: 0.875rem;
+  line-height: 1.4;
+  margin: 0;
+}
+
+.task-steps-status {
+  color: var(--doneday-emerald);
+  font-size: 0.85rem;
+  font-weight: 700;
+  margin: 0;
+}
+
+.task-steps-list {
+  display: grid;
+  gap: 0.5rem;
+}
+
+.task-step-row,
+.task-step-add-row {
+  align-items: center;
+  display: grid;
+  gap: 0.45rem;
+  grid-template-columns: minmax(0, 1fr) auto;
+}
+
+.task-step-item {
+  --min-height: 2.75rem;
+}
+
+.task-step-item ion-checkbox {
+  --border-color: var(--doneday-border);
+  --border-radius: 2px;
+  --checkbox-background: #0f1329;
+  --checkbox-background-checked: var(--doneday-emerald);
+  --border-color-checked: var(--doneday-emerald);
+  --checkmark-color: #090c1c;
+}
+
+.task-step-completed {
+  --color: var(--doneday-muted);
+  text-decoration: line-through;
+}
+
+.task-step-remove,
+.task-step-add-button,
+.task-steps-ai-button {
+  min-height: 2.75rem;
+}
 
 ion-item:focus-within,
 ion-button:focus-within,

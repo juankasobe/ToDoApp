@@ -10,7 +10,8 @@ import { I18nService } from '../../core/i18n/i18n.service';
 import { TranslationKey } from '../../core/i18n/translations';
 import { AiOverdueReviewModalComponent } from '../components/ai-overdue-review-modal.component';
 import { AiQuickCaptureModalComponent } from '../components/ai-quick-capture-modal.component';
-import { Task } from '../models/task.model';
+import { AiTaskBreakdownModalComponent } from '../components/ai-task-breakdown-modal.component';
+import { Task, TaskStep } from '../models/task.model';
 import { DueDateFilter, TaskFilterStateService } from '../services/task-filter-state.service';
 import { TaskFilter, TaskService } from '../services/task.service';
 import { TaskSection, TaskSectionKey, groupAndSortTasks } from '../utils/task-grouping';
@@ -49,6 +50,7 @@ export class TaskListPage implements OnDestroy {
   isAiReady = false;
   activeAiModel: AiModelId = DEFAULT_AI_MODEL;
   isCelebratingProgress = false;
+  private readonly expandedStepTaskIds = new Set<string>();
   private celebrationTimeoutId?: ReturnType<typeof setTimeout>;
 
   readonly selectPopoverOptions = {
@@ -137,6 +139,36 @@ export class TaskListPage implements OnDestroy {
     return task.id;
   }
 
+  trackByStepId(_index: number, step: TaskStep): string {
+    return step.id;
+  }
+
+  hasSteps(task: Task): boolean {
+    return (task.steps?.length ?? 0) > 0;
+  }
+
+  isStepsExpanded(task: Task): boolean {
+    return this.expandedStepTaskIds.has(task.id);
+  }
+
+  toggleStepsExpanded(task: Task): void {
+    if (this.expandedStepTaskIds.has(task.id)) {
+      this.expandedStepTaskIds.delete(task.id);
+    } else {
+      this.expandedStepTaskIds.add(task.id);
+    }
+  }
+
+  getStepsProgressLabel(task: Task): string | null {
+    const steps = task.steps ?? [];
+    if (steps.length === 0) {
+      return null;
+    }
+
+    const completed = steps.filter((step) => step.completed).length;
+    return this.i18n.t('tasks.stepsProgress', { completed, total: steps.length });
+  }
+
   async ionViewWillEnter(): Promise<void> {
     await this.loadTasks();
   }
@@ -156,11 +188,23 @@ export class TaskListPage implements OnDestroy {
     }
   }
 
+  async toggleTaskStep(task: Task, step: TaskStep): Promise<void> {
+    this.errorMessage = '';
+
+    try {
+      const updated = await this.taskService.toggleStep(task.id, step.id);
+      this.tasks = this.tasks.map((item) => (item.id === updated.id ? updated : item));
+    } catch {
+      this.errorMessage = this.i18n.t('tasks.error.stepUpdate');
+    }
+  }
+
   async deleteTask(task: Task): Promise<void> {
     this.errorMessage = '';
 
     try {
       await this.taskService.delete(task.id);
+      this.expandedStepTaskIds.delete(task.id);
       await this.loadTasks();
     } catch {
       this.errorMessage = this.i18n.t('tasks.error.delete');
@@ -222,6 +266,28 @@ export class TaskListPage implements OnDestroy {
     await modal.present();
     const result = await modal.onDidDismiss<{ updatedCount?: number }>();
     if ((result.data?.updatedCount ?? 0) > 0) {
+      await this.loadTasks();
+    }
+  }
+
+  async openTaskStepsModal(task: Task): Promise<void> {
+    if (!this.isAiReady) {
+      return;
+    }
+
+    const categoryName = task.categoryId ? this.getCategoryName(task.categoryId) : null;
+    const modal = await this.modalController.create({
+      component: AiTaskBreakdownModalComponent,
+      componentProps: {
+        task,
+        categoryName,
+        activeModel: this.activeAiModel,
+      },
+    });
+    await modal.present();
+    const result = await modal.onDidDismiss<{ updated?: boolean; taskId?: string }>();
+    if (result.data?.updated) {
+      this.expandedStepTaskIds.add(task.id);
       await this.loadTasks();
     }
   }

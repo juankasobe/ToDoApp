@@ -91,8 +91,73 @@
         <ion-button fill="clear" size="small" (click)="clearReminderAt()">{{ i18n.t('common.clear') }}</ion-button>
       </div>
 
+      <section class="ai-steps-section" aria-labelledby="ai-draft-steps-heading">
+        <div class="ai-steps-header">
+          <h3 id="ai-draft-steps-heading">{{ i18n.t('aiQuickCapture.stepsHeading') }}</h3>
+          <div class="ai-steps-header-actions">
+            <ion-button
+              fill="outline"
+              size="small"
+              [disabled]="isGenerating || isGeneratingSteps || isSaving"
+              (click)="generateStepsForDraft()">
+              {{ i18n.t(isGeneratingSteps ? 'aiQuickCapture.generatingSteps' : 'aiQuickCapture.generateSteps') }}
+            </ion-button>
+            <ion-button
+              *ngIf="draftSteps.length > 0"
+              fill="clear"
+              size="small"
+              [disabled]="isSaving || isGeneratingSteps"
+              (click)="clearDraftSteps()">
+              {{ i18n.t('aiQuickCapture.clearSteps') }}
+            </ion-button>
+          </div>
+        </div>
+
+        <p class="ai-modal-hint">{{ i18n.t('aiQuickCapture.stepsHint') }}</p>
+
+        <div class="ai-steps-list" *ngIf="draftSteps.length > 0">
+          <div class="ai-step-row" *ngFor="let step of draftSteps; let idx = index; trackBy: trackByDraftStepId">
+            <span class="ai-step-index" aria-hidden="true">{{ idx + 1 }}.</span>
+            <ion-item class="ai-modal-field ai-step-field">
+              <ion-input
+                [attr.aria-label]="i18n.t('aiSteps.stepPlaceholder') + ' ' + (idx + 1)"
+                [(ngModel)]="step.title">
+              </ion-input>
+            </ion-item>
+            <ion-button
+              fill="clear"
+              size="small"
+              class="ai-step-remove-button"
+              [attr.aria-label]="i18n.t('aiQuickCapture.removeStep') + ' ' + (idx + 1)"
+              [disabled]="isSaving"
+              (click)="removeDraftStep(step.id)">
+              {{ i18n.t('aiQuickCapture.removeStep') }}
+            </ion-button>
+          </div>
+        </div>
+
+        <div class="ai-step-add-row" *ngIf="draftSteps.length < maxTaskSteps">
+          <ion-item class="ai-modal-field ai-step-field">
+            <ion-input
+              id="ai-draft-new-step"
+              [placeholder]="i18n.t('aiQuickCapture.addStepPlaceholder')"
+              [attr.placeholder]="i18n.t('aiQuickCapture.addStepPlaceholder')"
+              [(ngModel)]="newStepText"
+              (keyup.enter)="addDraftStep()">
+            </ion-input>
+          </ion-item>
+          <ion-button
+            fill="outline"
+            size="small"
+            [disabled]="!newStepText.trim() || isSaving"
+            (click)="addDraftStep()">
+            {{ i18n.t('aiQuickCapture.addStep') }}
+          </ion-button>
+        </div>
+      </section>
+
       <div class="ai-modal-actions">
-        <ion-button expand="block" [disabled]="isSaving || isGenerating" (click)="createTask()">
+        <ion-button expand="block" [disabled]="isSaving || isGenerating || isGeneratingSteps" (click)="createTask()">
           {{ i18n.t(isSaving ? 'common.saving' : 'aiQuickCapture.createButton') }}
         </ion-button>
         <ion-button fill="clear" expand="block" [disabled]="isSaving" (click)="dismiss()">

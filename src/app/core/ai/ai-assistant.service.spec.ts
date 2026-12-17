@@ -93,6 +93,7 @@ describe('AiAssistantService', () => {
         priority: 'high',
         dueDate: '2026-12-15',
         reminderAt: '2026-12-15T09:00',
+        steps: ['1. Open utility portal', '  Check current balance  ', '- Pay online', 'Check current balance'],
       },
     });
 
@@ -108,13 +109,59 @@ describe('AiAssistantService', () => {
       priority: 'high',
       dueDate: '2026-12-15',
       reminderAt: '2026-12-15T09:00',
+      steps: ['Open utility portal', 'Check current balance', 'Pay online'],
     });
 
     const sentRequest = aiProvider.generateStructuredJson.calls.mostRecent().args[0];
+    expect(sentRequest.thinkingLevel).toBe('medium');
     expect(sentRequest.input).not.toContain('cat-home');
     expect(sentRequest.input).not.toContain('cat-work');
     expect(sentRequest.input).toContain('"localDate":"2026-12-14"');
     expect(sentRequest.input).toContain('"localTime":"14:30"');
+    const schemaProps = sentRequest.responseSchema['properties'] as Record<string, Record<string, unknown>>;
+    expect(schemaProps['categoryName']['enum']).toEqual(['Home', 'Work', null]);
+  });
+
+  it('matches categories tolerating accents, case, and punctuation and uses null schema when no categories exist', async () => {
+    const spanishCategories: Category[] = [
+      { id: 'cat-edu', name: 'Educación', createdAt: '2026-12-01T10:00:00.000Z' },
+      { id: 'cat-health', name: 'Salud', createdAt: '2026-12-01T10:00:00.000Z' },
+    ];
+    aiProvider.generateStructuredJson.and.resolveTo({
+      providerId: 'gemini',
+      model: 'gemini-3.8-flash',
+      data: {
+        title: 'Estudiar cálculo',
+        categoryName: '  educacion! ',
+        priority: 'medium',
+        dueDate: null,
+        reminderAt: null,
+        steps: [],
+      },
+    });
+
+    const matchedDraft = await service.parseQuickCapture('Estudiar cálculo', spanishCategories);
+    expect(matchedDraft.categoryId).toBe('cat-edu');
+
+    aiProvider.generateStructuredJson.and.resolveTo({
+      providerId: 'gemini',
+      model: 'gemini-3.8-flash',
+      data: {
+        title: 'Walk dog',
+        categoryName: null,
+        priority: 'low',
+        dueDate: null,
+        reminderAt: null,
+        steps: [],
+      },
+    });
+
+    await service.parseQuickCapture('Walk dog', []);
+    const emptyCatSchema = aiProvider.generateStructuredJson.calls.mostRecent().args[0].responseSchema['properties'] as Record<
+      string,
+      Record<string, unknown>
+    >;
+    expect(emptyCatSchema['categoryName']).toEqual({ type: 'null' });
   });
 
   it('falls back invalid category, priority, dueDate, or reminderAt in Quick Capture and rejects empty titles', async () => {
@@ -136,12 +183,13 @@ describe('AiAssistantService', () => {
       priority: 'medium',
       dueDate: null,
       reminderAt: null,
+      steps: [],
     });
 
     aiProvider.generateStructuredJson.and.resolveTo({
       providerId: 'gemini',
       model: 'gemini-3.8-flash',
-      data: { title: '   ', categoryName: null, priority: 'low', dueDate: null, reminderAt: null },
+      data: { title: '   ', categoryName: null, priority: 'low', dueDate: null, reminderAt: null, steps: [] },
     });
 
     await expectAsync(service.parseQuickCapture('Buy tea', categories)).toBeRejectedWithError(
@@ -245,5 +293,58 @@ describe('AiAssistantService', () => {
       ),
     ).toBeRejectedWithError('no-overdue-tasks');
     expect(aiProvider.generateStructuredJson).not.toHaveBeenCalled();
+  });
+
+  it('generates actionable task steps with minimal context and validates non-empty output', async () => {
+    aiProvider.generateStructuredJson.and.resolveTo({
+      providerId: 'gemini',
+      model: 'gemini-3.8-flash',
+      data: {
+        steps: [
+          '1. Reunir recibos del mes',
+          '• Revisar saldo bancario',
+          'Reunir recibos del mes',
+          '   ',
+          'Enviar declaración',
+        ],
+      },
+    });
+
+    const result = await service.generateTaskSteps({
+      title: 'Declarar impuestos',
+      categoryName: 'Finanzas',
+      priority: 'high',
+      dueDate: '2026-12-20',
+    });
+
+    expect(result).toEqual({
+      steps: ['Reunir recibos del mes', 'Revisar saldo bancario', 'Enviar declaración'],
+    });
+
+    const sentRequest = aiProvider.generateStructuredJson.calls.mostRecent().args[0];
+    expect(sentRequest.scope).toBe('task_breakdown');
+    expect(sentRequest.thinkingLevel).toBe('medium');
+    expect(sentRequest.input).toContain('"title":"Declarar impuestos"');
+    expect(sentRequest.input).toContain('"category":"Finanzas"');
+    expect(sentRequest.input).toContain('"fallbackLanguage"');
+
+    aiProvider.generateStructuredJson.and.resolveTo({
+      providerId: 'gemini',
+      model: 'gemini-3.8-flash',
+      data: { steps: ['   '] },
+    });
+
+    await expectAsync(
+      service.generateTaskSteps({ title: 'Declarar impuestos', categoryName: null, priority: 'medium', dueDate: null }),
+    ).toBeRejectedWithError(AI_PROVIDER_ERROR_CODE.INVALID_RESPONSE);
+
+    await expectAsync(
+      service.generateTaskSteps({
+        title: 'Use AIzaSyA123456789012345678901 key',
+        categoryName: null,
+        priority: 'medium',
+        dueDate: null,
+      }),
+    ).toBeRejectedWithError(AI_SECURITY_ERROR_CODE.SECRET_LEAK_DETECTED);
   });
 });

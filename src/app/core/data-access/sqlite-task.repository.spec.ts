@@ -49,8 +49,9 @@ describe('SQLiteTaskRepository', () => {
     expect(task.priority).toBe('low');
     expect(task.dueDate).toBe('2026-07-15');
     expect(task.reminderAt).toBeNull();
+    expect(task.steps).toEqual([]);
     expect(db.runs[0].statement).toContain('INSERT INTO tasks');
-    expect(db.runs[0].values).toEqual([task.id, 'Buy milk', 0, null, task.createdAt, 'low', '2026-07-15', null]);
+    expect(db.runs[0].values).toEqual([task.id, 'Buy milk', 0, null, task.createdAt, 'low', '2026-07-15', null, null]);
   });
 
   it('rejects a non-null category id when the category is missing', async () => {
@@ -75,7 +76,7 @@ describe('SQLiteTaskRepository', () => {
     const tasks = await repository.list({ categoryId: 'health' });
 
     expect(tasks).toEqual([
-      { id: 'task-1', title: 'Plan workout', completed: true, categoryId: 'health', createdAt: '2026-07-09T20:00:00.000Z', priority: 'high', dueDate: '2026-07-15', reminderAt: null },
+      { id: 'task-1', title: 'Plan workout', completed: true, categoryId: 'health', createdAt: '2026-07-09T20:00:00.000Z', priority: 'high', dueDate: '2026-07-15', reminderAt: null, steps: [] },
     ]);
     expect(db.queries[0].statement).toContain('WHERE category_id = ?');
     expect(db.queries[0].values).toEqual(['health']);
@@ -117,7 +118,7 @@ describe('SQLiteTaskRepository', () => {
     const tasks = await repository.list({ categoryId: null });
 
     expect(tasks).toEqual([
-      { id: 'task-2', title: 'Inbox item', completed: false, categoryId: null, createdAt: '2026-07-09T21:00:00.000Z', priority: 'medium', dueDate: null, reminderAt: null },
+      { id: 'task-2', title: 'Inbox item', completed: false, categoryId: null, createdAt: '2026-07-09T21:00:00.000Z', priority: 'medium', dueDate: null, reminderAt: null, steps: [] },
     ]);
     expect(db.queries[0].statement).toContain('WHERE category_id IS NULL');
     expect(db.queries[0].values).toEqual([]);
@@ -143,6 +144,7 @@ describe('SQLiteTaskRepository', () => {
       priority: 'low',
       dueDate: null,
       reminderAt: null,
+      steps: [],
     });
     expect(db.queries[0].statement).toContain('WHERE id = ?');
     expect(db.queries[0].values).toEqual(['task-1']);
@@ -177,6 +179,7 @@ describe('SQLiteTaskRepository', () => {
       priority: 'high',
       dueDate: null,
       reminderAt: null,
+      steps: [],
     });
     expect(db.runs[0].statement).toContain('UPDATE tasks');
     expect(db.runs[0].values).toEqual(['Buy oat milk', 'errands', 'high', '2026-07-20', 'task-1']);
@@ -194,7 +197,7 @@ describe('SQLiteTaskRepository', () => {
     const updated = await repository.update('task-2', { title: 'Inbox item', categoryId: null, priority: 'medium', dueDate: null });
 
     expect(updated.categoryId).toBeNull();
-    expect(db.queries[0].statement).toContain('SELECT id, title, completed, category_id, created_at, priority, due_date, reminder_at FROM tasks WHERE id = ?');
+    expect(db.queries[0].statement).toContain('SELECT id, title, completed, category_id, created_at, priority, due_date, reminder_at, steps_json FROM tasks WHERE id = ?');
     expect(db.runs[0].values).toEqual(['Inbox item', null, 'medium', null, 'task-2']);
   });
 
@@ -249,5 +252,46 @@ describe('SQLiteTaskRepository', () => {
     expect(toggled.completed).toBeFalse();
     expect(db.runs[0].statement).toContain('UPDATE tasks');
     expect(db.runs[1].statement).toContain('DELETE FROM tasks');
+  });
+
+  it('persists and updates serialized task steps in steps_json', async () => {
+    const db = new FakeDatabase();
+    const initialSteps = [{ id: 'step-1', title: 'Draft outline', completed: false }];
+    const updatedSteps = [
+      { id: 'step-1', title: 'Draft outline', completed: true },
+      { id: 'step-2', title: 'Review draft', completed: false },
+    ];
+    db.queueQueryResult({
+      values: [
+        {
+          id: 'task-1',
+          title: 'Write report',
+          completed: 0,
+          category_id: null,
+          created_at: '2026-07-09T20:00:00.000Z',
+          priority: 'medium',
+          due_date: null,
+          reminder_at: null,
+          steps_json: JSON.stringify(updatedSteps),
+        },
+      ],
+    });
+    const repository = createRepository(db);
+
+    const created = await repository.create({
+      title: 'Write report',
+      categoryId: null,
+      priority: 'medium',
+      dueDate: null,
+      steps: initialSteps,
+    });
+
+    expect(created.steps).toEqual(initialSteps);
+    expect(db.runs[0].values?.[8]).toBe(JSON.stringify(initialSteps));
+
+    const updated = await repository.updateSteps('task-1', updatedSteps);
+    expect(updated.steps).toEqual(updatedSteps);
+    expect(db.runs[1].statement).toContain('UPDATE tasks SET steps_json = ? WHERE id = ?');
+    expect(db.runs[1].values).toEqual([JSON.stringify(updatedSteps), 'task-1']);
   });
 });

@@ -103,10 +103,21 @@ describe('WebSQLiteConnection', () => {
       priority: 'low',
       due_date: '2026-12-20',
       reminder_at: null,
+      steps_json: null,
     });
 
+    const serializedSteps = JSON.stringify([{ id: 's1', title: 'Step one', completed: false }]);
+    await db.run('UPDATE tasks SET steps_json = ? WHERE id = ?', [serializedSteps, 't1']);
+    const withSteps = (
+      await db.query(
+        'SELECT id, title, completed, category_id, created_at, priority, due_date, reminder_at, steps_json FROM tasks WHERE id = ?',
+        ['t1'],
+      )
+    ).values?.[0];
+    expect(withSteps?.['steps_json']).toBe(serializedSteps);
+
     await db.run('DELETE FROM tasks WHERE id = ?', ['t1']);
-    expect((await db.query('SELECT id, title, completed, category_id, created_at, priority, due_date, reminder_at FROM tasks WHERE id = ?', ['t1'])).values).toEqual([]);
+    expect((await db.query('SELECT id, title, completed, category_id, created_at, priority, due_date, reminder_at, steps_json FROM tasks WHERE id = ?', ['t1'])).values).toEqual([]);
   });
 
   it('persists app_settings across instances and rolls back failed executeSet batches', async () => {

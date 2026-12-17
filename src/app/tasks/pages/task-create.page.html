@@ -79,6 +79,86 @@
       </ion-button>
     </fieldset>
 
+    <fieldset class="task-steps-fieldset" aria-labelledby="task-steps-heading">
+      <div class="task-steps-header">
+        <h2 id="task-steps-heading">{{ i18n.t('taskForm.stepsHeading') }}</h2>
+        <ion-button
+          *ngIf="isAiReady"
+          type="button"
+          fill="outline"
+          size="small"
+          class="task-steps-ai-button"
+          [disabled]="isGeneratingSteps || steps.length >= maxTaskSteps"
+          (click)="suggestStepsWithAi()">
+          {{ i18n.t(isGeneratingSteps ? 'taskForm.suggestingSteps' : 'taskForm.suggestStepsWithAi') }}
+        </ion-button>
+      </div>
+
+      <p class="task-steps-hint">{{ i18n.t('taskForm.stepsHint') }}</p>
+
+      <ion-note color="danger" role="alert" aria-live="assertive" *ngIf="stepsErrorMessage">
+        {{ stepsErrorMessage }}
+      </ion-note>
+
+      <p class="task-steps-status" role="status" aria-live="polite" *ngIf="stepsFeedbackMessage">
+        {{ stepsFeedbackMessage }}
+      </p>
+
+      <p class="task-steps-empty" *ngIf="steps.length === 0">
+        {{ i18n.t('taskForm.stepsEmpty') }}
+      </p>
+
+      <div class="task-steps-list" *ngIf="steps.length > 0">
+        <div class="task-step-row" *ngFor="let step of steps; let idx = index; trackBy: trackByStepId">
+          <ion-item class="task-step-item">
+            <ion-checkbox
+              slot="start"
+              [checked]="step.completed"
+              [attr.aria-label]="step.title"
+              (ionChange)="toggleStep(step)">
+            </ion-checkbox>
+            <ion-input
+              [name]="'step-' + step.id"
+              [class.task-step-completed]="step.completed"
+              [attr.aria-label]="i18n.t('aiSteps.stepPlaceholder') + ' ' + (idx + 1)"
+              [(ngModel)]="step.title">
+            </ion-input>
+          </ion-item>
+          <ion-button
+            type="button"
+            fill="clear"
+            size="small"
+            class="task-step-remove"
+            [attr.aria-label]="i18n.t('taskForm.removeStep') + ' ' + step.title"
+            (click)="removeStep(step.id)">
+            {{ i18n.t('taskForm.removeStep') }}
+          </ion-button>
+        </div>
+      </div>
+
+      <div class="task-step-add-row" *ngIf="steps.length < maxTaskSteps">
+        <ion-item class="task-step-item">
+          <ion-input
+            id="new-step-input"
+            name="newStepTitle"
+            [placeholder]="i18n.t('taskForm.newStepPlaceholder')"
+            [attr.placeholder]="i18n.t('taskForm.newStepPlaceholder')"
+            [(ngModel)]="newStepTitle"
+            (keyup.enter)="addStep()">
+          </ion-input>
+        </ion-item>
+        <ion-button
+          type="button"
+          fill="outline"
+          size="small"
+          class="task-step-add-button"
+          [disabled]="!newStepTitle.trim()"
+          (click)="addStep()">
+          {{ i18n.t('taskForm.addStep') }}
+        </ion-button>
+      </div>
+    </fieldset>
+
     <section role="group" aria-label="Form feedback">
       <ion-note color="danger" role="alert" aria-live="assertive" aria-atomic="true" *ngIf="errorMessage">
         {{ errorMessage }}

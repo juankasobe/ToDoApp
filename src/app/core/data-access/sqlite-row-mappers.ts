@@ -1,5 +1,5 @@
 import { Category } from '../../categories/models/category.model';
-import { DEFAULT_TASK_PRIORITY, isTaskPriority, Task } from '../../tasks/models/task.model';
+import { DEFAULT_TASK_PRIORITY, isTaskPriority, parseTaskStepsJson, Task } from '../../tasks/models/task.model';
 import { isSqliteTrue } from './sqlite-boolean';
 
 type SqliteRow = Record<string, unknown>;
@@ -16,6 +16,7 @@ export function mapTaskRow(row: SqliteRow): Task {
     priority: isTaskPriority(priority) ? priority : DEFAULT_TASK_PRIORITY,
     dueDate: row['due_date'] === null || row['due_date'] === undefined ? null : String(row['due_date']),
     reminderAt: row['reminder_at'] === null || row['reminder_at'] === undefined ? null : String(row['reminder_at']),
+    steps: parseTaskStepsJson(row['steps_json']),
   };
 }
 

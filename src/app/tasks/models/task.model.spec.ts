@@ -4,6 +4,10 @@ import {
   isTaskDueDate,
   isTaskPriority,
   isTaskReminderAt,
+  isTaskStep,
+  normalizeTaskSteps,
+  parseTaskStepsJson,
+  serializeTaskSteps,
   Task,
 } from './task.model';
 
@@ -82,5 +86,32 @@ describe('Task model', () => {
     expect(isDailySummaryTime('23:59')).toBeTrue();
     expect(isDailySummaryTime('24:00')).toBeFalse();
     expect(isDailySummaryTime('9:00')).toBeFalse();
+  });
+
+  it('validates, normalizes, serializes, and parses task checklist steps', () => {
+    expect(isTaskStep({ id: 's1', title: 'Buy flour', completed: false })).toBeTrue();
+    expect(isTaskStep({ id: '', title: 'Buy flour', completed: false })).toBeFalse();
+    expect(isTaskStep({ id: 's1', title: '   ', completed: false })).toBeFalse();
+
+    let seq = 1;
+    const normalized = normalizeTaskSteps(
+      [
+        { id: 's1', title: '  Draft outline  ', completed: true },
+        { title: '   ', completed: false },
+        { id: 's1', title: 'Duplicate id gets reassigned', completed: false },
+      ],
+      () => `gen-${seq++}`,
+    );
+
+    expect(normalized.length).toBe(2);
+    expect(normalized[0]).toEqual({ id: 's1', title: 'Draft outline', completed: true });
+    expect(normalized[1].title).toBe('Duplicate id gets reassigned');
+    expect(normalized[1].id).not.toBe('s1');
+
+    const serialized = serializeTaskSteps(normalized);
+    expect(serialized).toBeTruthy();
+    expect(parseTaskStepsJson(serialized)).toEqual(normalized);
+    expect(serializeTaskSteps([])).toBeNull();
+    expect(parseTaskStepsJson('{bad')).toEqual([]);
   });
 });

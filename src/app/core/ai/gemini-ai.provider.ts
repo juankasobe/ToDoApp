@@ -161,7 +161,7 @@ export class GeminiAiProvider extends AiProviderPort {
         input: request.input,
         store: false,
         generation_config: {
-          thinking_level: 'low',
+          thinking_level: request.thinkingLevel ?? 'low',
         },
         response_format: {
           type: 'text',

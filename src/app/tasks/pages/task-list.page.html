@@ -98,43 +98,90 @@
         </ng-template>
 
         <ion-list class="task-list" *ngIf="!section.collapsible || isCompletedExpanded">
-          <ion-item-sliding *ngFor="let task of section.tasks; trackBy: trackByTaskId">
-            <ion-item class="task-card" [class.task-card-completed]="task.completed" [class.task-card-overdue]="isTaskOverdue(task)">
-              <ion-checkbox slot="start" [checked]="task.completed" (ionChange)="toggleTask(task)"></ion-checkbox>
-              <ion-label>
-                <div class="task-title-row">
-                  <h2 [class.completed]="task.completed">{{ task.title }}</h2>
-                  <span class="task-overdue-chip" role="status" *ngIf="isTaskOverdue(task)">
-                    {{ i18n.t('tasks.overdueChip') }}
+          <div class="task-card-group" *ngFor="let task of section.tasks; trackBy: trackByTaskId">
+            <ion-item-sliding>
+              <ion-item class="task-card" [class.task-card-completed]="task.completed" [class.task-card-overdue]="isTaskOverdue(task)">
+                <ion-checkbox slot="start" [checked]="task.completed" (ionChange)="toggleTask(task)"></ion-checkbox>
+                <ion-label>
+                  <div class="task-title-row">
+                    <h2 [class.completed]="task.completed">{{ task.title }}</h2>
+                    <span class="task-overdue-chip" role="status" *ngIf="isTaskOverdue(task)">
+                      {{ i18n.t('tasks.overdueChip') }}
+                    </span>
+                  </div>
+                  <div class="task-metadata-grid">
+                    <div class="task-metadata-column">
+                      <p class="task-metadata">{{ getPriorityLabel(task) }}</p>
+                      <p class="task-metadata" *ngIf="task.categoryId">
+                        {{ i18n.t('tasks.categoryLine', { name: getCategoryName(task.categoryId) }) }}
+                      </p>
+                      <p class="task-metadata" *ngIf="!task.categoryId">{{ i18n.t('menu.uncategorized') }}</p>
+                    </div>
+                    <div class="task-metadata-column">
+                      <p class="task-metadata" *ngIf="getDueDateLabel(task) as dueDateLabel">{{ dueDateLabel }}</p>
+                      <p class="task-metadata" *ngIf="getReminderLabel(task) as reminderLabel">{{ reminderLabel }}</p>
+                      <p class="task-metadata task-metadata-steps" *ngIf="getStepsProgressLabel(task) as stepsProgressLabel">
+                        {{ stepsProgressLabel }}
+                      </p>
+                      <p class="task-metadata">
+                        {{ i18n.t('tasks.statusLine', { status: i18n.t(task.completed ? 'tasks.status.completed' : 'tasks.status.open') }) }}
+                      </p>
+                    </div>
+                  </div>
+                  <div class="task-card-subactions" *ngIf="hasSteps(task) || isAiReady">
+                    <button
+                      *ngIf="hasSteps(task)"
+                      type="button"
+                      class="task-steps-toggle"
+                      [attr.aria-expanded]="isStepsExpanded(task)"
+                      (click)="toggleStepsExpanded(task)">
+                      <span>{{ i18n.t(isStepsExpanded(task) ? 'tasks.hideSteps' : 'tasks.showSteps') }}</span>
+                    </button>
+                    <button
+                      *ngIf="isAiReady"
+                      type="button"
+                      class="task-ai-steps-button"
+                      (click)="openTaskStepsModal(task)">
+                      {{ i18n.t('tasks.aiStepsButton') }}
+                    </button>
+                  </div>
+                </ion-label>
+              </ion-item>
+              <ion-item-options class="task-card-actions" side="end" [attr.aria-label]="'Task actions for ' + task.title">
+                <ion-item-option
+                  *ngIf="isAiReady"
+                  class="task-card-action task-card-action-ai"
+                  (click)="openTaskStepsModal(task)"
+                  [attr.aria-label]="i18n.t('tasks.aiStepsButton') + ' ' + task.title">
+                  {{ i18n.t('tasks.aiStepsButton') }}
+                </ion-item-option>
+                <ion-item-option class="task-card-action task-card-action-edit" [routerLink]="getTaskEditLink(task)" [attr.aria-label]="'Edit task ' + task.title">
+                  {{ i18n.t('common.edit') }}
+                </ion-item-option>
+                <ion-item-option class="task-card-action task-card-action-delete" (click)="deleteTask(task)" [attr.aria-label]="'Delete task ' + task.title">
+                  {{ i18n.t('common.delete') }}
+                </ion-item-option>
+              </ion-item-options>
+            </ion-item-sliding>
+
+            <ul
+              class="task-inline-checklist"
+              *ngIf="hasSteps(task) && isStepsExpanded(task)"
+              [attr.aria-label]="i18n.t('taskForm.stepsHeading') + ' ' + task.title">
+              <li class="task-inline-step" *ngFor="let step of task.steps; trackBy: trackByStepId">
+                <label class="task-inline-step-label">
+                  <input
+                    type="checkbox"
+                    class="task-inline-step-checkbox"
+                    [checked]="step.completed"
+                    (change)="toggleTaskStep(task, step)" />
+                  <span class="task-inline-step-text" [class.task-inline-step-text--completed]="step.completed">
+                    {{ step.title }}
                   </span>
-                </div>
-                <div class="task-metadata-grid">
-                  <div class="task-metadata-column">
-                    <p class="task-metadata">{{ getPriorityLabel(task) }}</p>
-                    <p class="task-metadata" *ngIf="task.categoryId">
-                      {{ i18n.t('tasks.categoryLine', { name: getCategoryName(task.categoryId) }) }}
-                    </p>
-                    <p class="task-metadata" *ngIf="!task.categoryId">{{ i18n.t('menu.uncategorized') }}</p>
-                  </div>
-                  <div class="task-metadata-column">
-                    <p class="task-metadata" *ngIf="getDueDateLabel(task) as dueDateLabel">{{ dueDateLabel }}</p>
-                    <p class="task-metadata" *ngIf="getReminderLabel(task) as reminderLabel">{{ reminderLabel }}</p>
-                    <p class="task-metadata">
-                      {{ i18n.t('tasks.statusLine', { status: i18n.t(task.completed ? 'tasks.status.completed' : 'tasks.status.open') }) }}
-                    </p>
-                  </div>
-                </div>
-              </ion-label>
-            </ion-item>
-            <ion-item-options class="task-card-actions" side="end" [attr.aria-label]="'Task actions for ' + task.title">
-              <ion-item-option class="task-card-action task-card-action-edit" [routerLink]="getTaskEditLink(task)" [attr.aria-label]="'Edit task ' + task.title">
-                {{ i18n.t('common.edit') }}
-              </ion-item-option>
-              <ion-item-option class="task-card-action task-card-action-delete" (click)="deleteTask(task)" [attr.aria-label]="'Delete task ' + task.title">
-                {{ i18n.t('common.delete') }}
-              </ion-item-option>
-            </ion-item-options>
-          </ion-item-sliding>
+                </label>
+              </li>
+            </ul>
+          </div>
         </ion-list>
       </section>
     </div>

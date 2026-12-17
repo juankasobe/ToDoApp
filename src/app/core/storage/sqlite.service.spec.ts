@@ -16,6 +16,7 @@ class SchemaDatabase {
     hasPriorityColumn = false,
     hasDueDateColumn = false,
     hasReminderAtColumn = false,
+    hasStepsJsonColumn = false,
   ) {
     this.columns = ['id', 'title', 'completed', 'category_id', 'created_at'];
     if (hasPriorityColumn) {
@@ -26,6 +27,9 @@ class SchemaDatabase {
     }
     if (hasReminderAtColumn) {
       this.columns.push('reminder_at');
+    }
+    if (hasStepsJsonColumn) {
+      this.columns.push('steps_json');
     }
   }
 
@@ -56,6 +60,11 @@ class SchemaDatabase {
     if (statement.includes('ALTER TABLE tasks ADD COLUMN reminder_at') && !this.columns.includes('reminder_at')) {
       this.columns.push('reminder_at');
       this.rows.forEach((row) => row['reminder_at'] = null);
+    }
+
+    if (statement.includes('ALTER TABLE tasks ADD COLUMN steps_json') && !this.columns.includes('steps_json')) {
+      this.columns.push('steps_json');
+      this.rows.forEach((row) => row['steps_json'] = null);
     }
 
     if (/UPDATE\s+tasks\s+SET\s+priority/.test(statement)) {
@@ -167,8 +176,8 @@ describe('SQLiteService', () => {
     await firstService.initialize();
 
     expect(legacyRows).toEqual([
-      { id: 'low-missing', title: 'Buy milk', completed: 1, category_id: 'home', created_at: '2026-07-09T20:00:00.000Z', priority: 'medium', due_date: null, reminder_at: null },
-      { id: 'second-missing', title: 'Plan workout', completed: 0, category_id: null, created_at: '2026-07-10T20:00:00.000Z', priority: 'medium', due_date: null, reminder_at: null },
+      { id: 'low-missing', title: 'Buy milk', completed: 1, category_id: 'home', created_at: '2026-07-09T20:00:00.000Z', priority: 'medium', due_date: null, reminder_at: null, steps_json: null },
+      { id: 'second-missing', title: 'Plan workout', completed: 0, category_id: null, created_at: '2026-07-10T20:00:00.000Z', priority: 'medium', due_date: null, reminder_at: null, steps_json: null },
     ]);
 
     const retryService = new SQLiteService();
@@ -176,6 +185,7 @@ describe('SQLiteService', () => {
     await retryService.initialize();
 
     expect(database.executed.filter((statement) => statement.includes('ALTER TABLE tasks ADD COLUMN priority'))).toHaveSize(1);
+    expect(database.executed.filter((statement) => statement.includes('ALTER TABLE tasks ADD COLUMN steps_json'))).toHaveSize(1);
   });
 
   it('adds a nullable due date to legacy rows without changing existing fields and remains idempotent', async () => {
@@ -191,8 +201,8 @@ describe('SQLiteService', () => {
     await firstService.initialize();
 
     expect(legacyRows).toEqual([
-      { id: 'dated-later', title: 'Buy milk', completed: 1, category_id: 'home', created_at: '2026-07-09T20:00:00.000Z', priority: 'low', due_date: null, reminder_at: null },
-      { id: 'undated', title: 'Plan workout', completed: 0, category_id: null, created_at: '2026-07-10T20:00:00.000Z', priority: 'high', due_date: null, reminder_at: null },
+      { id: 'dated-later', title: 'Buy milk', completed: 1, category_id: 'home', created_at: '2026-07-09T20:00:00.000Z', priority: 'low', due_date: null, reminder_at: null, steps_json: null },
+      { id: 'undated', title: 'Plan workout', completed: 0, category_id: null, created_at: '2026-07-10T20:00:00.000Z', priority: 'high', due_date: null, reminder_at: null, steps_json: null },
     ]);
 
     const retryService = new SQLiteService();

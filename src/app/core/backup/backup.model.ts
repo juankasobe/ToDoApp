@@ -1,6 +1,9 @@
 import { Category } from '../../categories/models/category.model';
 import {
+  MAX_TASK_STEPS,
+  MAX_TASK_STEP_TITLE_LENGTH,
   Task,
+  TaskStep,
   isDailySummaryTime,
   isTaskDueDate,
   isTaskPriority,
@@ -54,6 +57,40 @@ function readNonEmptyString(value: unknown): string {
   }
 
   return trimmed;
+}
+
+function parseTaskSteps(rawSteps: unknown): TaskStep[] | undefined {
+  if (rawSteps === undefined) {
+    return undefined;
+  }
+
+  if (!Array.isArray(rawSteps) || rawSteps.length > MAX_TASK_STEPS) {
+    throw new Error(BACKUP_ERROR_CODE.INVALID_SCHEMA);
+  }
+
+  const steps: TaskStep[] = [];
+  const stepIds = new Set<string>();
+
+  for (const rawStep of rawSteps) {
+    if (!isPlainRecord(rawStep)) {
+      throw new Error(BACKUP_ERROR_CODE.INVALID_SCHEMA);
+    }
+
+    const id = readNonEmptyString(rawStep['id']);
+    if (stepIds.has(id)) {
+      throw new Error(BACKUP_ERROR_CODE.DUPLICATE_ID);
+    }
+
+    const title = readNonEmptyString(rawStep['title']).slice(0, MAX_TASK_STEP_TITLE_LENGTH);
+    if (typeof rawStep['completed'] !== 'boolean') {
+      throw new Error(BACKUP_ERROR_CODE.INVALID_SCHEMA);
+    }
+
+    stepIds.add(id);
+    steps.push({ id, title, completed: rawStep['completed'] });
+  }
+
+  return steps;
 }
 
 function parseCategories(rawCategories: unknown): { categories: Category[]; categoryIds: Set<string> } {
@@ -146,8 +183,10 @@ function parseTasks(rawTasks: unknown, categoryIds: ReadonlySet<string>): Task[]
       reminderAt = rawReminderAt;
     }
 
+    const steps = parseTaskSteps(rawTask['steps']);
+
     taskIds.add(id);
-    tasks.push({
+    const parsedTask: Task = {
       id,
       title,
       completed: rawTask['completed'],
@@ -156,7 +195,11 @@ function parseTasks(rawTasks: unknown, categoryIds: ReadonlySet<string>): Task[]
       priority: rawTask['priority'],
       dueDate: rawDueDate,
       reminderAt,
-    });
+    };
+    if (steps !== undefined) {
+      parsedTask.steps = steps;
+    }
+    tasks.push(parsedTask);
   }
 
   return tasks;

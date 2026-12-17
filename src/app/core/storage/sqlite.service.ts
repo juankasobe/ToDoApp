@@ -85,6 +85,7 @@ export class SQLiteService {
         priority TEXT NOT NULL DEFAULT ${DEFAULT_TASK_PRIORITY_SQL} CHECK (priority IN (${TASK_PRIORITY_SQL_VALUES})),
         due_date TEXT NULL,
         reminder_at TEXT NULL,
+        steps_json TEXT NULL,
         FOREIGN KEY (category_id) REFERENCES categories(id)
       );
 
@@ -100,6 +101,7 @@ export class SQLiteService {
     const hasPriority = columns.values?.some((column) => column['name'] === 'priority');
     const hasDueDate = columns.values?.some((column) => column['name'] === 'due_date');
     const hasReminderAt = columns.values?.some((column) => column['name'] === 'reminder_at');
+    const hasStepsJson = columns.values?.some((column) => column['name'] === 'steps_json');
 
     if (!hasPriority) {
       await db.execute(`ALTER TABLE tasks ADD COLUMN priority TEXT NOT NULL DEFAULT ${DEFAULT_TASK_PRIORITY_SQL}`);
@@ -111,6 +113,10 @@ export class SQLiteService {
 
     if (!hasReminderAt) {
       await db.execute('ALTER TABLE tasks ADD COLUMN reminder_at TEXT NULL');
+    }
+
+    if (!hasStepsJson) {
+      await db.execute('ALTER TABLE tasks ADD COLUMN steps_json TEXT NULL');
     }
 
     await db.execute(`UPDATE tasks

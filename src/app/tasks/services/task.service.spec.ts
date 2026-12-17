@@ -18,7 +18,7 @@ describe('TaskService', () => {
   let service: TaskService;
 
   beforeEach(() => {
-    repository = jasmine.createSpyObj<TaskRepository>('TaskRepository', ['list', 'create', 'getById', 'update', 'setCompleted', 'delete']);
+    repository = jasmine.createSpyObj<TaskRepository>('TaskRepository', ['list', 'create', 'getById', 'update', 'updateSteps', 'setCompleted', 'delete']);
     notificationService = jasmine.createSpyObj<NotificationService>('NotificationService', [
       'syncTaskReminder',
       'cancelTaskReminder',
@@ -316,5 +316,47 @@ describe('TaskService', () => {
 
     await service.delete('task-1');
     expect(notificationService.cancelTaskReminder).toHaveBeenCalledWith('task-1');
+  });
+
+  it('normalizes steps on create, updateSteps, and toggleStep', async () => {
+    const normalizedStep = { id: 's1', title: 'Prepare slides', completed: false };
+    repository.create.and.resolveTo({ ...createTask(), steps: [normalizedStep] });
+
+    await service.create({
+      title: 'Present demo',
+      categoryId: null,
+      steps: [{ id: 's1', title: '  Prepare slides  ', completed: false }, { title: '   ' }],
+    });
+
+    expect(repository.create).toHaveBeenCalledWith({
+      title: 'Present demo',
+      categoryId: null,
+      priority: 'medium',
+      dueDate: null,
+      reminderAt: null,
+      steps: [normalizedStep],
+    });
+
+    repository.getById.and.resolveTo({
+      ...createTask(),
+      steps: [
+        { id: 's1', title: 'Prepare slides', completed: false },
+        { id: 's2', title: 'Rehearse timing', completed: false },
+      ],
+    });
+    repository.updateSteps.and.resolveTo({
+      ...createTask(),
+      steps: [
+        { id: 's1', title: 'Prepare slides', completed: true },
+        { id: 's2', title: 'Rehearse timing', completed: false },
+      ],
+    });
+
+    const toggled = await service.toggleStep('task-1', 's1');
+    expect(repository.updateSteps).toHaveBeenCalledWith('task-1', [
+      { id: 's1', title: 'Prepare slides', completed: true },
+      { id: 's2', title: 'Rehearse timing', completed: false },
+    ]);
+    expect(toggled.steps?.[0].completed).toBeTrue();
   });
 });

@@ -1,0 +1,95 @@
+<ion-header class="ai-modal-header">
+  <ion-toolbar>
+    <ion-title>{{ i18n.t('aiSteps.title') }}</ion-title>
+    <ion-buttons slot="end">
+      <ion-button (click)="dismiss()">{{ i18n.t('common.close') }}</ion-button>
+    </ion-buttons>
+  </ion-toolbar>
+</ion-header>
+
+<ion-content class="ion-padding ai-modal-content">
+  <main class="ai-modal-shell">
+    <section class="ai-modal-card" *ngIf="task">
+      <div class="ai-model-badge" role="status" aria-live="polite">
+        <span class="ai-model-badge-text">{{ i18n.t('ai.activeModel', { model: activeModelLabel }) }}</span>
+        <code class="ai-model-badge-id">{{ displayedModel }}</code>
+      </div>
+
+      <h2 class="ai-task-heading">{{ task.title }}</h2>
+      <p class="ai-modal-hint">{{ i18n.t('aiSteps.hint') }}</p>
+
+      <ion-button
+        fill="outline"
+        expand="block"
+        [disabled]="isLoading || isSaving"
+        (click)="loadSteps()">
+        {{ i18n.t(isLoading ? 'aiSteps.loading' : 'aiSteps.regenerate') }}
+      </ion-button>
+    </section>
+
+    <section class="ai-modal-card" *ngIf="isLoading">
+      <p class="ai-modal-hint">{{ i18n.t('aiSteps.loading') }}</p>
+    </section>
+
+    <section class="ai-modal-card" *ngIf="errorMessage">
+      <ion-note color="danger" role="alert" aria-live="assertive">
+        {{ errorMessage }}
+      </ion-note>
+      <ion-button fill="outline" expand="block" [disabled]="isLoading || isSaving" (click)="loadSteps()">
+        {{ i18n.t('common.retry') }}
+      </ion-button>
+    </section>
+
+    <section class="ai-modal-card" *ngIf="!isLoading && proposals.length > 0">
+      <div class="ai-mode-group" *ngIf="existingStepsCount > 0" role="group" [attr.aria-label]="i18n.t('aiSteps.existingModeLabel', { count: existingStepsCount })">
+        <p class="ai-mode-label">{{ i18n.t('aiSteps.existingModeLabel', { count: existingStepsCount }) }}</p>
+        <div class="ai-mode-buttons">
+          <button
+            type="button"
+            class="ai-mode-button"
+            [class.ai-mode-button--active]="applyMode === 'append'"
+            [attr.aria-pressed]="applyMode === 'append'"
+            (click)="setApplyMode('append')">
+            {{ i18n.t('aiSteps.modeAppend') }}
+          </button>
+          <button
+            type="button"
+            class="ai-mode-button"
+            [class.ai-mode-button--active]="applyMode === 'replace'"
+            [attr.aria-pressed]="applyMode === 'replace'"
+            (click)="setApplyMode('replace')">
+            {{ i18n.t('aiSteps.modeReplace') }}
+          </button>
+        </div>
+      </div>
+
+      <div class="ai-steps-proposal-list">
+        <div class="ai-step-proposal-row" *ngFor="let proposal of proposals; let idx = index; trackBy: trackByProposalId">
+          <ion-item class="ai-modal-field">
+            <ion-checkbox
+              slot="start"
+              [(ngModel)]="proposal.selected"
+              [attr.aria-label]="proposal.title">
+            </ion-checkbox>
+            <ion-input
+              [attr.aria-label]="i18n.t('aiSteps.stepPlaceholder') + ' ' + (idx + 1)"
+              [(ngModel)]="proposal.title">
+            </ion-input>
+          </ion-item>
+        </div>
+      </div>
+
+      <div class="ai-modal-actions">
+        <ion-button
+          expand="block"
+          [disabled]="selectedCount === 0 || isSaving || isLoading"
+          (click)="saveSelected()">
+          {{ isSaving ? i18n.t('aiSteps.saving') : i18n.t('aiSteps.saveSelected', { count: selectedCount }) }}
+        </ion-button>
+        <ion-button fill="clear" expand="block" [disabled]="isSaving" (click)="dismiss()">
+          {{ i18n.t('common.cancel') }}
+        </ion-button>
+      </div>
+    </section>
+  </main>
+</ion-content>

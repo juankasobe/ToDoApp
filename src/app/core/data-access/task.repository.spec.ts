@@ -7,6 +7,7 @@ describe('TaskRepository contract', () => {
       create: jasmine.createSpy('create'),
       getById: jasmine.createSpy('getById'),
       update: jasmine.createSpy('update'),
+      updateSteps: jasmine.createSpy('updateSteps'),
       setCompleted: jasmine.createSpy('setCompleted'),
       delete: jasmine.createSpy('delete'),
     };

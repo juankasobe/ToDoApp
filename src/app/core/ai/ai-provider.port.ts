@@ -69,6 +69,8 @@ export interface AiAssistResponse {
   truncatedContext: boolean;
 }
 
+export type AiThinkingLevel = 'minimal' | 'low' | 'medium' | 'high' | 'xhigh';
+
 export interface AiStructuredRequest {
   scope: AiFeatureScope;
   model: AiModelId;
@@ -76,6 +78,7 @@ export interface AiStructuredRequest {
   input: string;
   consent: AiConsentState;
   guardrails?: AiRequestGuardrails;
+  thinkingLevel?: AiThinkingLevel;
   responseSchema: Record<string, unknown>;
 }
 

@@ -119,13 +119,13 @@ describe('BackupService', () => {
       },
       {
         statement:
-          'INSERT INTO tasks (id, title, completed, category_id, created_at, priority, due_date, reminder_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
-        values: ['task-1', 'Prepare release', SQLITE_TRUE, 'cat-1', '2026-12-14T09:00:00.000Z', 'high', '2026-12-20', '2026-12-20T09:00'],
+          'INSERT INTO tasks (id, title, completed, category_id, created_at, priority, due_date, reminder_at, steps_json) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)',
+        values: ['task-1', 'Prepare release', SQLITE_TRUE, 'cat-1', '2026-12-14T09:00:00.000Z', 'high', '2026-12-20', '2026-12-20T09:00', null],
       },
       {
         statement:
-          'INSERT INTO tasks (id, title, completed, category_id, created_at, priority, due_date, reminder_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
-        values: ['task-2', 'Walk dog', SQLITE_FALSE, null, '2026-12-14T09:30:00.000Z', 'low', null, null],
+          'INSERT INTO tasks (id, title, completed, category_id, created_at, priority, due_date, reminder_at, steps_json) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)',
+        values: ['task-2', 'Walk dog', SQLITE_FALSE, null, '2026-12-14T09:30:00.000Z', 'low', null, null, null],
       },
     ]);
     expect(categoryService.notifyCategoriesChanged).toHaveBeenCalledTimes(1);
@@ -144,5 +144,34 @@ describe('BackupService', () => {
       dailySummaryEnabled: true,
       dailySummaryTime: '08:30',
     });
+  });
+
+  it('exports and restores task steps in JSON backups', async () => {
+    const steps = [
+      { id: 'step-1', title: 'Write release notes', completed: true },
+      { id: 'step-2', title: 'Tag version', completed: false },
+    ];
+    taskRepository.list.and.resolveTo([
+      {
+        id: 'task-1',
+        title: 'Prepare release',
+        completed: false,
+        categoryId: 'cat-1',
+        createdAt: '2026-12-14T09:00:00.000Z',
+        priority: 'high',
+        dueDate: '2026-12-20',
+        reminderAt: null,
+        steps,
+      },
+    ]);
+
+    const rawJson = await service.exportBackupJson();
+    const parsed = JSON.parse(rawJson);
+    expect(parsed.tasks[0].steps).toEqual(steps);
+
+    await service.restoreFromJson(rawJson);
+    const statements = sqliteService.runAtomicBatch.calls.mostRecent().args[0];
+    const insertTask = statements.find((entry) => entry.statement.includes('INSERT INTO tasks'));
+    expect(insertTask?.values?.[8]).toBe(JSON.stringify(steps));
   });
 });

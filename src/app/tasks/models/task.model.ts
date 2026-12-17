@@ -64,6 +64,129 @@ export function isDailySummaryTime(value: unknown): value is string {
   return hours >= 0 && hours <= 23 && minutes >= 0 && minutes <= 59;
 }
 
+export const MAX_TASK_STEPS = 20;
+export const MAX_TASK_STEP_TITLE_LENGTH = 200;
+
+export interface TaskStep {
+  id: string;
+  title: string;
+  completed: boolean;
+}
+
+export interface TaskStepInput {
+  id?: string;
+  title: string;
+  completed?: boolean;
+}
+
+export function isTaskStep(value: unknown): value is TaskStep {
+  if (typeof value !== 'object' || value === null || Array.isArray(value)) {
+    return false;
+  }
+
+  const record = value as Record<string, unknown>;
+  return (
+    typeof record['id'] === 'string' &&
+    record['id'].trim().length > 0 &&
+    typeof record['title'] === 'string' &&
+    record['title'].trim().length > 0 &&
+    typeof record['completed'] === 'boolean'
+  );
+}
+
+export function normalizeTaskSteps(
+  rawSteps: readonly TaskStepInput[] | null | undefined,
+  createId: () => string,
+): TaskStep[] {
+  if (!Array.isArray(rawSteps)) {
+    return [];
+  }
+
+  const steps: TaskStep[] = [];
+  const seenIds = new Set<string>();
+
+  for (const entry of rawSteps) {
+    if (!entry || typeof entry !== 'object') {
+      continue;
+    }
+
+    const title = typeof entry.title === 'string' ? entry.title.trim().slice(0, MAX_TASK_STEP_TITLE_LENGTH) : '';
+    if (!title) {
+      continue;
+    }
+
+    let id = typeof entry.id === 'string' ? entry.id.trim() : '';
+    if (!id || seenIds.has(id)) {
+      id = createId();
+    }
+    seenIds.add(id);
+
+    steps.push({
+      id,
+      title,
+      completed: entry.completed === true,
+    });
+
+    if (steps.length >= MAX_TASK_STEPS) {
+      break;
+    }
+  }
+
+  return steps;
+}
+
+export function parseTaskStepsJson(raw: unknown): TaskStep[] {
+  if (typeof raw !== 'string' || raw.trim().length === 0) {
+    return [];
+  }
+
+  try {
+    const parsed: unknown = JSON.parse(raw);
+    if (!Array.isArray(parsed)) {
+      return [];
+    }
+
+    const steps: TaskStep[] = [];
+    const seenIds = new Set<string>();
+
+    for (let index = 0; index < parsed.length; index += 1) {
+      const entry = parsed[index];
+      if (!isTaskStep(entry)) {
+        continue;
+      }
+
+      const id = entry.id.trim();
+      const title = entry.title.trim().slice(0, MAX_TASK_STEP_TITLE_LENGTH);
+      if (!title || seenIds.has(id)) {
+        continue;
+      }
+      seenIds.add(id);
+
+      steps.push({
+        id,
+        title,
+        completed: entry.completed,
+      });
+
+      if (steps.length >= MAX_TASK_STEPS) {
+        break;
+      }
+    }
+
+    return steps;
+  } catch {
+    return [];
+  }
+}
+
+export function serializeTaskSteps(steps: readonly TaskStep[] | null | undefined): string | null {
+  if (!Array.isArray(steps) || steps.length === 0) {
+    return null;
+  }
+
+  return JSON.stringify(steps);
+}
+
 export interface Task {
   id: string;
   title: string;
@@ -73,4 +196,5 @@ export interface Task {
   priority: TaskPriority;
   dueDate: string | null;
   reminderAt?: string | null;
+  steps?: TaskStep[];
 }

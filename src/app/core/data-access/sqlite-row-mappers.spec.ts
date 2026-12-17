@@ -43,4 +43,20 @@ describe('mapTaskRow', () => {
     expect(mapTaskRow({ ...legacyRow, reminder_at: null }).reminderAt).toBeNull();
     expect(mapTaskRow(remindedRow).reminderAt).toBe('2026-12-14T09:00');
   });
+
+  it('maps steps_json when valid and falls back to an empty array for missing, null, or corrupt JSON', () => {
+    const legacyRow = { id: 'legacy', title: 'Plan trip', completed: 0, category_id: null, created_at: '2026-07-09T20:00:00.000Z', priority: 'medium' };
+    const stepsJson = JSON.stringify([
+      { id: 's1', title: 'Book flight', completed: true },
+      { id: 's2', title: 'Pack bag', completed: false },
+    ]);
+
+    expect(mapTaskRow(legacyRow).steps).toEqual([]);
+    expect(mapTaskRow({ ...legacyRow, steps_json: null }).steps).toEqual([]);
+    expect(mapTaskRow({ ...legacyRow, steps_json: '{bad-json' }).steps).toEqual([]);
+    expect(mapTaskRow({ ...legacyRow, steps_json: stepsJson }).steps).toEqual([
+      { id: 's1', title: 'Book flight', completed: true },
+      { id: 's2', title: 'Pack bag', completed: false },
+    ]);
+  });
 });

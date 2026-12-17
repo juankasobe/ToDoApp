@@ -610,8 +610,8 @@ ion-alert.doneday-alert {
 }
 
 .task-list,
-.task-list > ion-item-sliding,
-.task-list > ion-item-sliding > ion-item-options {
+.task-card-group > ion-item-sliding,
+.task-card-group > ion-item-sliding > ion-item-options {
   background: transparent;
 }
 
@@ -619,9 +619,12 @@ ion-alert.doneday-alert {
   animation: doneday-pixel-enter 220ms steps(4, end) both;
 }
 
-.task-list > ion-item-sliding {
+.task-card-group {
+  margin-block-end: 0.6rem;
+}
+
+.task-card-group > ion-item-sliding {
   border-radius: var(--doneday-radius);
-  margin-block-end: 0.5rem;
   overflow: hidden;
 }
 
@@ -679,6 +682,114 @@ ion-alert.doneday-alert {
   margin: 0.15rem 0 0;
 }
 
+.task-metadata-steps {
+  color: var(--doneday-emerald);
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+}
+
+.task-card-subactions {
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+  margin-top: 0.55rem;
+}
+
+.task-steps-toggle,
+.task-ai-steps-button {
+  background: var(--doneday-bg-surface);
+  border: 2px solid var(--doneday-border);
+  border-radius: var(--doneday-radius);
+  color: var(--doneday-ink);
+  cursor: pointer;
+  font-family: var(--doneday-font-pixel);
+  font-size: 0.66rem;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  min-height: 2.75rem;
+  padding: 0.35rem 0.65rem;
+  transition:
+    background-color var(--doneday-duration-fast) var(--doneday-ease-out),
+    border-color var(--doneday-duration-fast) var(--doneday-ease-out),
+    transform var(--doneday-duration-fast) var(--doneday-ease-out);
+}
+
+.task-steps-toggle:hover {
+  background: var(--doneday-bg-surface-hover);
+  border-color: var(--doneday-gold);
+}
+
+.task-ai-steps-button {
+  background: #2f2863;
+  border-color: var(--doneday-blue);
+  color: var(--doneday-blue);
+}
+
+.task-ai-steps-button:hover {
+  background: #3d357d;
+}
+
+.task-steps-toggle:active,
+.task-ai-steps-button:active {
+  transform: translate3d(0, 2px, 0);
+}
+
+.task-steps-toggle:focus-visible,
+.task-ai-steps-button:focus-visible {
+  outline: 3px solid var(--doneday-focus);
+  outline-offset: 2px;
+}
+
+.task-inline-checklist {
+  background: var(--doneday-bg-surface);
+  border: 2px solid var(--doneday-border);
+  border-top: 0;
+  border-radius: 0 0 var(--doneday-radius) var(--doneday-radius);
+  display: grid;
+  gap: 0.25rem;
+  list-style: none;
+  margin: -2px 0.35rem 0;
+  padding: 0.45rem 0.65rem 0.55rem;
+}
+
+.task-inline-step {
+  border-bottom: 1px solid rgba(107, 122, 184, 0.22);
+}
+
+.task-inline-step:last-child {
+  border-bottom: 0;
+}
+
+.task-inline-step-label {
+  align-items: center;
+  cursor: pointer;
+  display: flex;
+  gap: 0.65rem;
+  min-height: 2.75rem;
+  padding: 0.25rem 0.15rem;
+}
+
+.task-inline-step-checkbox {
+  accent-color: var(--doneday-emerald);
+  cursor: pointer;
+  flex: 0 0 auto;
+  height: 1.25rem;
+  width: 1.25rem;
+}
+
+.task-inline-step-text {
+  color: var(--doneday-ink);
+  font-size: 0.9rem;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+
+.task-inline-step-text--completed {
+  color: var(--doneday-muted);
+  text-decoration: line-through;
+}
+
 .task-card-action {
   --color: #fff;
   flex: 0 0 3.5rem;
@@ -694,6 +805,12 @@ ion-alert.doneday-alert {
   border: 2px solid #090c1c;
   border-radius: var(--doneday-radius);
   min-height: 2.75rem;
+}
+
+.task-card-action-ai {
+  --background: #2f2863;
+  --background-activated: #3d357d;
+  --color: var(--doneday-blue);
 }
 
 .task-card-action-edit {
@@ -968,6 +1085,8 @@ ion-toast.doneday-toast-danger {
   ion-button:active:not([disabled]):not([fill='clear']),
   .task-section-toggle:active,
   .ai-section-button:active,
+  .task-steps-toggle:active,
+  .task-ai-steps-button:active,
   .menu-link:active {
     transform: none !important;
   }
